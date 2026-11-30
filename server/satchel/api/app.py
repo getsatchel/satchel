@@ -30,6 +30,7 @@ from satchel.api import (
     sources,
     suggestions,
     sync,
+    tokens,
     workbench,
     workspace_settings,
 )
@@ -213,6 +214,7 @@ def create_app(
     app.include_router(connections.make_router(auth))
     app.include_router(workspace_settings.make_router(auth))
     app.include_router(members.make_router(auth))
+    app.include_router(tokens.make_router(auth))
 
     search_r = APIRouter(tags=["retrieval"])
 

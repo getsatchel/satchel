@@ -46,13 +46,50 @@ jobs:
           token: ${{ github.event_name == 'push' && secrets.SATCHEL_ADMIN_TOKEN || secrets.SATCHEL_TOKEN }}
 ```
 
-Create the tokens for two service users and store them as repository secrets (`--role` applies
-when the user is created):
+Create the tokens for two CI members and store them as repository secrets:
+
+1. Under **Settings > Members**, invite `ci@acme.example` as a curator and
+   `ci-publish@acme.example` as an admin. They never sign in; they only own tokens.
+2. Under **Settings > Access tokens**, choose **Create token**, pick the member under **For**, and
+   set an expiry. Copy the token: it is shown once.
+
+From a shell with database access, the CLI does the same (`--role` applies when the user is
+created):
 
 ```bash
-satchel token create -w acme --user ci@acme.example --role curator --name github-previews
-satchel token create -w acme --user ci-publish@acme.example --role admin --name github-publish
+satchel token create -w acme --user ci@acme.example --role curator --name github-previews --expires-in-days 90
+satchel token create -w acme --user ci-publish@acme.example --role admin --name github-publish --expires-in-days 90
 ```
+
+### Rotating the tokens
+
+Tokens expire (90 days by default; an admin sets the longest lifetime under **Settings > Access
+tokens**). Rotate one before then: **Rotate** in the UI gives a new token and keeps the old one
+working for a grace period you choose, so you can update the secret without a failed run.
+
+A token can also rotate itself, so a scheduled workflow can do it unattended. Writing a
+repository secret needs a token allowed to (a fine-grained GitHub token with **Secrets: write**);
+the workflow's own `GITHUB_TOKEN` cannot.
+
+```yaml
+on:
+  schedule: [{ cron: "0 3 1 * *" }]   # monthly
+jobs:
+  rotate:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          NEW=$(curl -sf -X POST -H "Authorization: Bearer $SATCHEL_TOKEN" \
+            -H 'Content-Type: application/json' -d '{"grace_hours": 24}' \
+            https://satchel.example.com/v1/tokens/current/rotate | jq -r .token)
+          echo "::add-mask::$NEW"
+          gh secret set SATCHEL_TOKEN --body "$NEW" --repo "$GITHUB_REPOSITORY"
+        env:
+          SATCHEL_TOKEN: ${{ secrets.SATCHEL_TOKEN }}
+          GH_TOKEN: ${{ secrets.SECRETS_WRITER_TOKEN }}
+```
+
+The old token keeps working for 24 hours, so a run that started before the rotation finishes.
  Make the
 `context` check required in the branch protection rules, so a pull request that fails the gate
 cannot merge.

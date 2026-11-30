@@ -40,6 +40,8 @@ class Caller(BaseModel):
     role: str | None = None
     csrf: str | None = None  # only for cookie sessions
     auth: str = "dev"  # bearer | cookie | dev
+    token_id: uuid.UUID | None = None  # the bearer token used, if any
+    token_kind: str | None = None  # pat | oauth_access
 
     @property
     def effective_role(self) -> str:
@@ -71,7 +73,8 @@ class Auth:
             if p is None:
                 raise _unauth("invalid, expired or revoked token")
             return Caller(
-                workspace_id=p.workspace_id, user_id=p.user_id, role=p.role, auth="bearer"
+                workspace_id=p.workspace_id, user_id=p.user_id, role=p.role, auth="bearer",
+                token_id=p.token_id, token_kind=p.kind,
             )
         cookie = request.cookies.get(sessions.COOKIE)
         if cookie:

@@ -8,6 +8,7 @@ import { initialMode, isRef, refsOnly, SecretModeSwitch, SecretRefInput, useSecr
 import { useToast } from "@/components/Toast";
 import { DescList, EmptyState, ErrorBox, ICONS, Icon, InfoTip, Loading, Modal, Notice, PageHeader, SectionHeading, Segmented, Sheet, StatusDot, TableCard, Tabs, useSheetParam } from "@/components/ui";
 import { MembersSection } from "@/pages/SettingsMembers";
+import { TokensSection } from "@/pages/SettingsTokens";
 import { JobsSection } from "@/pages/Jobs";
 import { DeploymentSection, LimitsSection } from "@/pages/SettingsLimits";
 import { errMsg, fullTime, timeAgo } from "@/lib/format";
@@ -594,10 +595,11 @@ function ModelsSection({ admin }: { admin: boolean }) {
   );
 }
 
-type Tab = "models" | "members" | "jobs" | "limits" | "deployment";
+type Tab = "models" | "members" | "tokens" | "jobs" | "limits" | "deployment";
 const TABS: { id: Tab; label: string; admin?: boolean; curator?: boolean }[] = [
   { id: "models", label: "Models" },
   { id: "members", label: "Members", admin: true },
+  { id: "tokens", label: "Access tokens" },
   { id: "jobs", label: "Jobs", curator: true },
   { id: "limits", label: "Limits" },
   { id: "deployment", label: "Deployment", admin: true },
@@ -632,6 +634,7 @@ export function Settings() {
       <div className="mt-6 space-y-9">
         {tab === "models" && <ModelsSection admin={admin} />}
         {tab === "members" && <MembersSection />}
+        {tab === "tokens" && <TokensSection admin={admin} />}
         {tab === "jobs" && <JobsSection />}
         {tab === "limits" && <LimitsSection admin={admin} />}
         {tab === "deployment" && <DeploymentSection />}

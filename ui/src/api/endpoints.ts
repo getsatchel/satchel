@@ -1,6 +1,11 @@
 import { api, keyPath } from "./client";
 import { crawlReportOf, curationReportOf, isJob, syncReportOf } from "./jobs";
 import type {
+  ConnectedApp,
+  NewToken,
+  TokenCreate,
+  TokenPolicy,
+  TokensOut,
   EvalModel,
   SecretPolicy,
   ConnectInfo,
@@ -112,6 +117,14 @@ export const endpoints = {
   updateMember: (id: string, req: MemberPatch) => api.patch<Member>(`/v1/members/${id}`, req),
   cancelInvite: (id: string) => api.del(`/v1/members/${id}`),
   setSignIn: (req: SignInPolicy) => api.put<SignInPolicy>("/v1/members/sign-in", req),
+
+  listTokens: (all: boolean) => api.get<TokensOut>(`/v1/tokens${all ? "?all=true" : ""}`),
+  createToken: (req: TokenCreate) => api.post<NewToken>("/v1/tokens", req),
+  rotateToken: (id: string, graceHours: number) => api.post<NewToken>(`/v1/tokens/${id}/rotate`, { grace_hours: graceHours }),
+  revokeToken: (id: string) => api.del(`/v1/tokens/${id}`),
+  setTokenPolicy: (maxDays: number) => api.put<TokenPolicy>("/v1/tokens/policy", { max_days: maxDays }),
+  listApps: (all: boolean) => api.get<ConnectedApp[]>(`/v1/tokens/apps${all ? "?all=true" : ""}`),
+  revokeApp: (id: string) => api.del(`/v1/tokens/apps/${id}`),
 
   listSources: () => api.get<SourceOut[]>("/v1/sources"),
   listSourceKinds: () => api.get<SourceKindOut[]>("/v1/source-kinds"),
