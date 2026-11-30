@@ -258,6 +258,31 @@ def token_revoke(
     typer.echo(f"revoked {n} token(s)")
 
 
+@token_app.command("list")
+def token_list(workspace: WorkspaceOpt) -> None:
+    """List live personal access tokens: id, owner, name, last use and expiry."""
+    from sqlalchemy import select
+
+    from satchel.store.db import admin_session
+    from satchel.store.models import ApiToken, AppUser, Workspace
+
+    with admin_session() as s:
+        ws = s.scalars(select(Workspace).where(Workspace.slug == workspace)).first()
+        if ws is None:
+            typer.echo(f"unknown workspace: {workspace}", err=True)
+            raise typer.Exit(1)
+        rows = s.execute(
+            select(ApiToken, AppUser.email).join(AppUser, AppUser.id == ApiToken.user_id)
+            .where(ApiToken.workspace_id == ws.id, ApiToken.kind == "pat",
+                   ApiToken.revoked_at.is_(None))
+            .order_by(AppUser.email, ApiToken.created_at)
+        ).all()
+        for t, email in rows:
+            used = t.last_used_at.strftime("%Y-%m-%d") if t.last_used_at else "never used"
+            exp = t.expires_at.strftime("%Y-%m-%d") if t.expires_at else "no expiry"
+            typer.echo(f"{t.id}  {email}  {t.name}  last used {used}  expires {exp}")
+
+
 @workspace_app.command("create")
 def workspace_create(
     slug: Annotated[str, typer.Argument(help="Workspace slug")],

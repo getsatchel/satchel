@@ -90,6 +90,13 @@ export type InviteAccount = S["AccountOut"];
 export type InviteOut = { invited: Member[]; existing: string[]; accounts?: InviteAccount[] };
 export type MemberPatch = S["MemberPatch"];
 
+export type AccessToken = Req<S["TokenOut"]>;
+export type TokenPolicy = Req<S["TokenPolicy"]>;
+export type TokensOut = { tokens: AccessToken[]; policy: TokenPolicy };
+export type TokenCreate = S["TokenCreate"];
+export type NewToken = Omit<Req<S["NewTokenOut"]>, "info"> & { info: AccessToken };
+export type ConnectedApp = Req<S["AppOut"]>;
+
 export type ConnectionKind = Req<S["ConnectionKindOut"]>;
 export type SecretPolicy = S["SecretPolicyOut"];
 export type ConnectionKindField = S["KindFieldOut"];
