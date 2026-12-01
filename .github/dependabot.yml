@@ -1,51 +1,80 @@
-# Weekly dependency updates. Security updates also arrive between runs (enable "Dependabot
-# security updates" in the repository settings). Per ecosystem, minor and patch bumps come as one
-# pull request and major bumps as another, so a breaking upgrade never blocks the safe ones.
+# Weekly dependency updates, every Monday. Each ecosystem gets at most one version-update pull
+# request a week (all minor, patch and major bumps together) and one for security fixes, which
+# also arrive between runs when "Dependabot security updates" is on in the repository settings.
+#
+# Majors that need a code migration are ignored below so they do not keep one combined pull
+# request red. Remove the ignore when you do the migration.
 version: 2
 updates:
   - package-ecosystem: uv
     directory: /server
-    schedule: {interval: weekly}
+    schedule: {interval: weekly, day: monday}
     groups:
       server:
-        update-types: [minor, patch]
-      server-major:
-        update-types: [major]
+        patterns: ["*"]
+      server-security:
+        applies-to: security-updates
+        patterns: ["*"]
+    ignore:
+      # mcp 2 removes the low-level Server API used by satchel/mcp/server.py and stdio.py.
+      - dependency-name: mcp
+        update-types: [version-update:semver-major]
   - package-ecosystem: pip
     directory: /sdk
-    schedule: {interval: weekly}
+    schedule: {interval: weekly, day: monday}
     groups:
       sdk:
         patterns: ["*"]
+      sdk-security:
+        applies-to: security-updates
+        patterns: ["*"]
   - package-ecosystem: npm
     directory: /ui
-    schedule: {interval: weekly}
+    schedule: {interval: weekly, day: monday}
     groups:
       ui:
-        update-types: [minor, patch]
-      ui-major:
-        update-types: [major]
+        patterns: ["*"]
+      ui-security:
+        applies-to: security-updates
+        patterns: ["*"]
+    ignore:
+      # Tailwind 4 replaces tailwind.config.js with CSS-first config; TypeScript 7 fails typecheck.
+      - dependency-name: tailwindcss
+        update-types: [version-update:semver-major]
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
   - package-ecosystem: npm
     directory: /ui-widgets
-    schedule: {interval: weekly}
+    schedule: {interval: weekly, day: monday}
     groups:
       widgets:
-        update-types: [minor, patch]
-      widgets-major:
-        update-types: [major]
+        patterns: ["*"]
+      widgets-security:
+        applies-to: security-updates
+        patterns: ["*"]
+    ignore:
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
-    schedule: {interval: weekly}
+    schedule: {interval: weekly, day: monday}
     groups:
       actions:
-        update-types: [minor, patch]
-      actions-major:
-        update-types: [major]
+        patterns: ["*"]
   # Terraform providers. (The Dockerfile's base images are ARG defaults pinned by digest, which
   # Dependabot cannot update: bump them deliberately.)
   - package-ecosystem: terraform
     directories: ["/deploy/terraform/modules/*"]
-    schedule: {interval: monthly}
+    schedule: {interval: weekly, day: monday}
     groups:
       terraform:
         patterns: ["*"]
+    ignore:
+      # google 8, helm 3 and kubernetes 3 change resource and provider-block syntax, and the
+      # lock files and examples pin the old majors.
+      - dependency-name: hashicorp/google
+        update-types: [version-update:semver-major]
+      - dependency-name: hashicorp/helm
+        update-types: [version-update:semver-major]
+      - dependency-name: hashicorp/kubernetes
+        update-types: [version-update:semver-major]
