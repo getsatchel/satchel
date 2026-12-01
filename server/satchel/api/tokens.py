@@ -284,12 +284,12 @@ def make_router(auth: Auth) -> APIRouter:
                 stmt = stmt.where(ApiToken.user_id == who.user_id)
             rows = s.execute(stmt).all()
             emails = dict(s.execute(select(AppUser.id, AppUser.email).where(
-                AppUser.id.in_({r[1] for r in rows}))).tuples().all())
+                AppUser.id.in_({r[1] for r in rows}))).all())
         # oauth_client is global (admin-only under RLS); read just these clients' names.
         ids = {r[2] for r in rows if r[2]}
         with admin_session(engine=eng) as a:
             names = dict(a.execute(select(OAuthClient.client_id, OAuthClient.client_name)
-                                   .where(OAuthClient.client_id.in_(ids))).tuples().all())
+                                   .where(OAuthClient.client_id.in_(ids))).all())
         out = [
             AppOut(id=fam, client_name=names.get(cid or "", cid or "unknown client"),
                    client_id=cid or "", user_id=uid,

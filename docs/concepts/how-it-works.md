@@ -56,9 +56,39 @@ and publish.
 Agents often keep one session for a whole conversation. Satchel groups a session's tool calls into **turns**, one per question: a new turn starts when a call carries a different question from the one being worked on. A follow-up after `report_answer` always starts one; before the answer, a reworded version of the same question stays in its turn. **Sessions** lists one row per question (switch to **Conversations** for one row per session), and a session with several questions shows them as a list to step through. Each signal records the turn it came from, so it is clustered with the question that was being asked, not the first one of the session. Curation works per question too:
 
 - **Golden queries.** A question qualifies on its own calls: positive feedback and no negative feedback on that question, and a high-confidence `report_answer`. The candidate carries that question's text, so a 👎 on a later question does not hold back an earlier one.
+- **Common questions.** Satchel also notices questions that keep coming back. Each answer's final `run_sql` or `query_metrics` call gets a *fingerprint*: the query's shape with its filter values (dates, statuses, regions) lifted out as named parameters. When at least 3 people ask at least 5 questions in 30 days that are answered with the same shape, and with at least 2 different sets of values, the Inbox shows one suggestion: a golden query with parameters, such as `:start` and `:end`, plus the values agents used for each. Questions with a 👎 or a low-confidence answer, and sensitive sessions, don't count. A shape that a golden query already covers, or that a curator dismissed, is not suggested again. The thresholds are `pattern_min_users`, `pattern_min_questions` and `pattern_min_param_sets` in the workspace's curation settings.
 - **Evidence.** In the Inbox, each piece of evidence is one question with its own text, linked to that question in the session inspector. The LLM drafting a fix sees only the calls of the questions its signals came from, plus the earlier questions' text for context.
 - **Proposals** and **feedback** record the question being answered when the agent called `propose_context_change` or `record_user_feedback`.
 - **Retention** counts a conversation's age from its latest question, so a long-running conversation is not deleted while it is still in use.
+
+### Golden queries with parameters
+
+A golden query can take parameters, so one item answers every variant of a question. Its SQL names
+each value as `:name`, and `parameters` declares them:
+
+```yaml
+question: Revenue by region for a period
+connection: warehouse
+sql: |
+  select region, sum(amount) as revenue
+  from analytics.orders
+  where ordered_at >= :start and ordered_at < :end and status in (:statuses)
+  group by region
+parameters:
+  - name: start
+    type: date            # date, timestamp, number, text or boolean
+    description: First day of the period
+  - name: end
+    type: date
+  - name: statuses
+    type: text
+    list: true            # for IN (...)
+    allowed: [completed, shipped, returned]
+```
+
+Every `:name` in the SQL must be declared, and every declared parameter used; Postgres casts such as
+`::date` are not parameters. Agents get the parameters with the query in search results and context
+packs, and replace each `:name` with a value of its type.
 
 ## Roles
 

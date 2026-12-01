@@ -23,6 +23,16 @@ def render_golden_query(q: GoldenQuery) -> str:
         lines.append(f"Also asked as: {'; '.join(q.variants)}")
     if q.sql:
         lines.append(f"SQL:\n{q.sql.strip()}")
+    if q.parameters:
+        lines.append("Parameters (replace each :name with a literal of its type):")
+        for p in q.parameters:
+            bits = [p.type + (" list" if p.list else "")]
+            if p.allowed:
+                bits.append("one of " + ", ".join(str(v) for v in p.allowed))
+            if p.default is not None:
+                bits.append(f"default {p.default}")
+            desc = f": {p.description}" if p.description else ""
+            lines.append(f"- :{p.name} ({'; '.join(bits)}){desc}")
     if q.metric_query:
         lines.append(f"Metric query: {q.metric_query}")
     if q.verified_by:

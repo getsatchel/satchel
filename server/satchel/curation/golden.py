@@ -121,7 +121,11 @@ def detect_golden_candidates(
     ))
     if not sessions:
         return 0
+    from satchel.curation.patterns import dialects, fingerprint_call, golden_shapes, shape
+
     known = _existing_queries(s, workspace_id)
+    dialect_of = dialects(s, workspace_id)
+    shapes = golden_shapes(s, workspace_id, dialect_of)
     done = {str(d) for (d,) in s.execute(
         select(Signal.payload["dedupe"].astext).where(
             Signal.workspace_id == workspace_id, Signal.kind == "golden_candidate"))}
@@ -157,6 +161,11 @@ def detect_golden_candidates(
             fingerprint = _norm_sql(value) if kind == "sql" else json.dumps(
                 value, sort_keys=True, default=str)
             if fingerprint in known:
+                continue
+            # Same shape as a golden query with parameters (only its filter values differ).
+            conn_name = str(last.result_meta.get("connection") or last.args.get("connection") or "")
+            fp = fingerprint_call(last, dialect_of.get(conn_name))
+            if fp is not None and shape(fp) in shapes:
                 continue
             known.add(fingerprint)
             done.add(dedupe)

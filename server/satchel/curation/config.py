@@ -27,6 +27,14 @@ class CurationConfig(BaseModel):
     # they also share a primary asset.
     similarity: float = Field(default=0.72, ge=0.0, le=1.0)
     merge_similarity: float = Field(default=0.8, ge=0.0, le=1.0)
+    # Query patterns (satchel.curation.patterns): a query shape asked this often, by this many
+    # people, with this many different filter values, becomes a golden-query suggestion.
+    pattern_min_users: int = Field(default=3, ge=1)
+    pattern_min_questions: int = Field(default=5, ge=1)
+    pattern_min_param_sets: int = Field(default=2, ge=1)
+    # Mean cosine similarity of a pattern's questions to their centroid, so one generic query
+    # shape (a lookup by id) does not join unrelated questions.
+    pattern_question_similarity: float = Field(default=0.6, ge=0.0, le=1.0)
     # Hygiene.
     dead_item_days: int = Field(default=60, ge=1)
     duplicate_similarity: float = Field(default=0.95, ge=0.0, le=1.0)

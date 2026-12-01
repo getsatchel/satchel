@@ -23,10 +23,12 @@ from __future__ import annotations
 import json
 import logging
 import uuid
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import numpy as np
 import yaml
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -601,7 +603,11 @@ def _yaml_dump(d: dict[str, Any]) -> str:
 def golden_change(s: Session, sug: Suggestion, sigs: list[Signal]) -> tuple[
     SuggestionChange | None, str
 ]:
-    """The ``promote_golden_query`` change for a well-rated session (deterministic)."""
+    """The ``promote_golden_query`` change for a well-rated session or a query pattern
+    (deterministic)."""
+    pats = [x for x in sigs if x.kind == "query_pattern"]
+    if pats:
+        return pattern_change(s, sug, pats)
     sg = next((x for x in sigs if x.kind == "golden_candidate"), None)
     if sg is None:
         return None, "no golden_candidate signal"
@@ -627,6 +633,93 @@ def golden_change(s: Session, sug: Suggestion, sigs: list[Signal]) -> tuple[
                   "confidence, so its final successful query is proposed as a verified "
                   "example. Review the SQL (it is shown as the agent ran it) before accepting; "
                   "add question variants if useful.",
+    ), ""
+
+
+MAX_ALLOWED = 8
+
+
+def pattern_params(sigs: list[Signal]) -> list[dict[str, Any]]:
+    """Parameters of a query pattern, newest call's names and types, with the values seen."""
+    newest = max(sigs, key=lambda x: x.id)
+    out: list[dict[str, Any]] = []
+    for p in newest.payload.get("params") or []:
+        seen: list[Any] = []
+        for x in sorted(sigs, key=lambda x: x.id):
+            for q in x.payload.get("params") or []:
+                if q.get("name") != p["name"]:
+                    continue
+                vals = q.get("value") if q.get("list") and isinstance(q.get("value"), list) \
+                    else [q.get("value")]
+                for v in vals:
+                    if v not in seen:
+                        seen.append(v)
+        out.append({"name": p["name"], "type": p.get("type") or "text",
+                    "list": bool(p.get("list")), "observed": seen})
+    return out
+
+
+def pattern_change(s: Session, sug: Suggestion, sigs: list[Signal]) -> tuple[
+    SuggestionChange | None, str
+]:
+    """A parameterised ``promote_golden_query`` from ``query_pattern`` signals."""
+    from satchel.curation.fingerprint import pretty
+    from satchel.curation.patterns import dialects
+
+    newest = max(sigs, key=lambda x: x.id)
+    p = newest.payload
+    counts = Counter(str(x.payload.get("question") or "").strip() for x in sigs)
+    counts.pop("", None)
+    if not counts:
+        return None, "query pattern without questions"
+    ranked = [q for q, _ in counts.most_common()]
+    if counts[ranked[0]] == 1:
+        # No question repeats word for word: lead with the one nearest the group's centroid.
+        vecs: dict[str, np.ndarray] = {}
+        for x in sigs:
+            text, v = str(x.payload.get("question") or "").strip(), unit_vector(x.embedding)
+            if text and v is not None:
+                vecs[text] = v
+        if len(vecs) > 1:
+            centre = sum(vecs.values()) / len(vecs)
+            best = max(vecs, key=lambda t: float(vecs[t] @ centre))
+            ranked = [best, *[t for t in ranked if t != best]]
+    doc: dict[str, Any] = {"question": ranked[0], "variants": ranked[1:5]}
+    conn = p.get("connection")
+    if p.get("sql") and p.get("canonical"):
+        dialect = dialects(s, sug.workspace_id).get(str(conn or ""))
+        doc["sql"] = pretty(str(p["canonical"]), dialect).strip() + "\n"
+    elif p.get("metric_query"):
+        doc["metric_query"] = p["metric_query"]
+    else:
+        return None, "query pattern without a query"
+    if conn:
+        doc["connection"] = str(conn)
+    params = pattern_params(sigs) if doc.get("sql") else []
+    if params:
+        doc["parameters"] = []
+        for q in params:
+            d: dict[str, Any] = {"name": q["name"], "type": q["type"]}
+            if q["list"]:
+                d["list"] = True
+            if q["type"] in ("text", "boolean") and 0 < len(q["observed"]) <= MAX_ALLOWED:
+                d["allowed"] = q["observed"]
+            doc["parameters"].append(d)
+    body = _yaml_dump(doc)
+    try:
+        validate_item("golden_query", body, {})
+    except ItemValidationError as e:
+        return None, f"golden query invalid: {e}"
+    users = len({x.user_id for x in sigs if x.user_id})
+    names = ", ".join(q["name"] for q in params)
+    return SuggestionChange(
+        suggestion_id=sug.id, op="promote_golden_query", item_type="golden_query",
+        proposed_key=unique_key(s, default_key("golden_query", ranked[0])),
+        proposed_body=body, proposed_meta={},
+        rationale=f"Asked {len(sigs)} times by {users} people, answered each time with the "
+                  "same query shape" + (f" and different values for {names}" if names else "")
+                  + ". Check the SQL, name the parameters and add descriptions before "
+                  "accepting; the values seen are listed with each parameter.",
     ), ""
 
 
@@ -671,11 +764,20 @@ def draft_suggestion(
             return DraftResult(suggestion_id, "drafted", 0, 1, why, [why])
         question = str(change.proposed_body and yaml.safe_load(change.proposed_body)["question"])
         sug.title = truncate(f"Promote to a golden query: {question}", 140)
-        sug.summary = (
-            "A user rated this analysis positively and the agent reported high confidence. "
-            "Its final successful query can become a verified example that helps the agent "
-            "answer similar questions."
-        )
+        pats = [x for x in sigs if x.kind == "query_pattern"]
+        if pats:
+            users = len({x.user_id for x in pats if x.user_id})
+            sug.summary = (
+                f"{len(pats)} questions from {users} people were answered with the same query "
+                "shape. As one golden query with parameters, it gives agents a verified "
+                "answer for every variant of the question."
+            )
+        else:
+            sug.summary = (
+                "A user rated this analysis positively and the agent reported high confidence. "
+                "Its final successful query can become a verified example that helps the agent "
+                "answer similar questions."
+            )
         _store(s, sug, [change], model=None, note=None, now=now)
         return DraftResult(suggestion_id, "drafted", 1)
 
