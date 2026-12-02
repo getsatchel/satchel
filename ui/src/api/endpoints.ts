@@ -164,8 +164,19 @@ export const endpoints = {
   rejectProposal: (key: string, reason: string) =>
     api.post<ProposalResult>(`/v1/proposals/${keyPath(key)}/reject`, { reason }),
 
-  listSuggestions: (q: { status?: string; sort?: string; source?: string; limit?: number }) =>
+  listSuggestions: (q: { status?: string; sort?: string; source?: string; limit?: number; offset?: number }) =>
     api.get<SuggestionList>("/v1/suggestions", { limit: 100, ...q }),
+  /** Every suggestion matching the filter, fetched in pages of 200 (the server's maximum). */
+  listAllSuggestions: async (q: { status?: string; sort?: string; source?: string }): Promise<SuggestionList> => {
+    const first = await api.get<SuggestionList>("/v1/suggestions", { ...q, limit: 200, offset: 0 });
+    const suggestions = [...first.suggestions];
+    while (suggestions.length < first.total) {
+      const page = await api.get<SuggestionList>("/v1/suggestions", { ...q, limit: 200, offset: suggestions.length });
+      if (page.suggestions.length === 0) break;
+      suggestions.push(...page.suggestions);
+    }
+    return { ...first, suggestions };
+  },
   getSuggestion: (id: string) => api.get<SuggestionDetail>(`/v1/suggestions/${id}`),
   acceptSuggestionChange: (
     id: string,

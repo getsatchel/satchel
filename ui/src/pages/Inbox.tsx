@@ -77,7 +77,7 @@ export function Inbox() {
   const me = useQuery({ queryKey: ["me"], queryFn: endpoints.me, staleTime: 60_000 });
   const sug = useQuery({
     queryKey: ["suggestions", status, sort],
-    queryFn: () => endpoints.listSuggestions({ status, sort }),
+    queryFn: () => endpoints.listAllSuggestions({ status, sort }),
   });
   const props = useQuery({ queryKey: ["proposals"], queryFn: endpoints.listProposals });
   const changes = useQuery({ queryKey: ["changes"], queryFn: endpoints.listChanges });
@@ -148,8 +148,10 @@ export function Inbox() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      // A focused widget (a dropdown menu, the view-mode toggle) handled the key already.
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
+      if (t?.closest('[role="menu"]')) return;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
       if (document.querySelector('dialog[open], [role="dialog"]')) return;
 

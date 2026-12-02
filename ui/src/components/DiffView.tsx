@@ -13,10 +13,19 @@ interface DiffLine {
 
 const HUNK_RE = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)$/;
 
-function parseUnifiedDiff(unified: string | null | undefined, proposedBody: string): { lines: DiffLine[]; adds: number; dels: number } {
-  const raw = (unified ?? "").trimEnd();
-  if (!raw) {
-    if (!proposedBody) return { lines: [], adds: 0, dels: 0 };
+function parseUnifiedDiff(
+  unified: string | null | undefined,
+  currentBody: string | null | undefined,
+  proposedBody: string,
+): { lines: DiffLine[]; adds: number; dels: number } {
+  const empty = { lines: [], adds: 0, dels: 0 };
+  // The server always sends a diff, against an empty body for a new item, so an
+  // empty string means the body is unchanged (a metadata-only change).
+  if (typeof unified === "string") {
+    if (!unified.trimEnd()) return empty;
+  } else {
+    // No diff from the server: a new item shows its whole body as added.
+    if (!proposedBody || currentBody === proposedBody) return empty;
     const bodyLines = proposedBody.split("\n");
     return {
       lines: bodyLines.map((text, idx) => ({ kind: "add", newNum: idx + 1, text })),
@@ -24,17 +33,21 @@ function parseUnifiedDiff(unified: string | null | undefined, proposedBody: stri
       dels: 0,
     };
   }
+  const raw = unified.trimEnd();
 
   const lines: DiffLine[] = [];
   let oldLine = 1;
   let newLine = 1;
   let adds = 0;
   let dels = 0;
+  let inHunk = false;
 
   for (const ln of raw.split("\n")) {
-    if (ln.startsWith("--- ") || ln.startsWith("+++ ")) continue;
+    // File headers only come before the first hunk; after it, "--- x" is a deleted "-- x".
+    if (!inHunk && (ln.startsWith("--- ") || ln.startsWith("+++ "))) continue;
     const hunk = HUNK_RE.exec(ln);
     if (hunk) {
+      inHunk = true;
       oldLine = Number(hunk[1]);
       newLine = Number(hunk[2]);
       lines.push({ kind: "hunk", text: ln });
@@ -72,7 +85,10 @@ export function DiffView(props: {
 }) {
   const [mode, setMode] = useState<"diff" | "preview">("diff");
 
-  const parsed = useMemo(() => parseUnifiedDiff(props.unified, props.proposedBody), [props.unified, props.proposedBody]);
+  const parsed = useMemo(
+    () => parseUnifiedDiff(props.unified, props.currentBody, props.proposedBody),
+    [props.unified, props.currentBody, props.proposedBody],
+  );
   const adds = props.additions ?? parsed.adds;
   const dels = props.deletions ?? parsed.dels;
   const hasMeta = Boolean(props.meta && Object.keys(props.meta).length > 0);
@@ -122,7 +138,9 @@ export function DiffView(props: {
 
       {mode === "diff" ? (
         parsed.lines.length === 0 ? (
-          <p className="px-4 py-4 text-sm text-muted">No textual change.</p>
+          <p className="px-4 py-4 text-sm text-muted">
+            No textual change.{hasMeta && " Only the metadata changes; see Metadata below."}
+          </p>
         ) : (
           <div className="max-h-[28rem] overflow-auto font-mono text-[12.5px] leading-[1.55]" role="region" aria-label={`Diff for ${props.fileKey}`}>
             <table className="w-full border-collapse">
