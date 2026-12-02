@@ -12,6 +12,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
+import yaml
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
@@ -28,6 +29,7 @@ from satchel.api.schemas import (
     DismissRequest,
     EvidenceSession,
     EvidenceSignal,
+    GoldenParamOut,
     RejectChangeRequest,
     SignalStat,
     SuggestionChangeOut,
@@ -40,6 +42,7 @@ from satchel.curation.jobs import queue_curation
 from satchel.curation.redact import view_obj, view_text
 from satchel.curation.run import run_curation
 from satchel.curation.signal_text import signal_text
+from satchel.curation.suggest import pattern_params
 from satchel.store.db import workspace_session
 from satchel.store.models import (
     AppUser,
@@ -88,6 +91,33 @@ def _summary(sug: Suggestion, counts: tuple[int, int]) -> SuggestionSummary:
     )
 
 
+def _golden_params(s: Session, c: SuggestionChange) -> list[GoldenParamOut]:
+    if c.op != "promote_golden_query" or not c.proposed_body:
+        return []
+    try:
+        doc = yaml.safe_load(c.proposed_body)
+    except yaml.YAMLError:
+        return []
+    raw = doc.get("parameters") if isinstance(doc, dict) else None
+    if not isinstance(raw, list):
+        return []
+    sigs = list(s.scalars(
+        select(Signal).join(SuggestionSignal, SuggestionSignal.signal_id == Signal.id)
+        .where(SuggestionSignal.suggestion_id == c.suggestion_id,
+               Signal.kind == "query_pattern")))
+    seen = {p["name"]: p["observed"] for p in pattern_params(sigs)} if sigs else {}
+    out: list[GoldenParamOut] = []
+    for p in raw:
+        if not isinstance(p, dict) or not p.get("name"):
+            continue
+        out.append(GoldenParamOut(
+            name=str(p["name"]), type=str(p.get("type") or "text"),
+            description=p.get("description"), list=bool(p.get("list")),
+            default=p.get("default"), allowed=list(p.get("allowed") or []),
+            observed=seen.get(str(p["name"]), [])))
+    return out
+
+
 def _change_out(s: Session, c: SuggestionChange) -> SuggestionChangeOut:
     target = s.get(ContextItem, c.target_item_id) if c.target_item_id else None
     cur: ContextVersion | None = None
@@ -112,6 +142,7 @@ def _change_out(s: Session, c: SuggestionChange) -> SuggestionChangeOut:
         current_body=cur.body if cur else None, current_meta=dict(cur.meta) if cur else None,
         rationale=c.rationale, status=c.status,
         decided_by=c.decided_by, decided_at=c.decided_at, result=c.result, diff=diff,
+        parameters=_golden_params(s, c),
     )
 
 

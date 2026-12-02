@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 import uuid
 from datetime import date, datetime
 from typing import Any, Literal
@@ -698,6 +699,20 @@ class SuggestionList(BaseModel):
     suggestions: list[SuggestionSummary]
 
 
+class GoldenParamOut(BaseModel):
+    """A parameter of a proposed golden query, with the values agents used for it."""
+
+    name: str
+    type: str
+    description: str | None = None
+    list: bool = False
+    default: Any = None
+    allowed: builtins.list[Any] = Field(default_factory=builtins.list)
+    observed: builtins.list[Any] = Field(
+        default_factory=builtins.list,
+        description="Values seen in the questions behind a query pattern.")
+
+
 class SuggestionChangeOut(BaseModel):
     id: uuid.UUID
     ord: int
@@ -717,6 +732,9 @@ class SuggestionChangeOut(BaseModel):
     decided_at: datetime | None
     result: dict[str, Any]
     diff: DiffOut
+    parameters: list[GoldenParamOut] = Field(
+        default_factory=list, description="promote_golden_query only: the proposed body's "
+        "parameters, each with the values seen.")
 
 
 class EvidenceSignal(BaseModel):
@@ -790,6 +808,7 @@ class CurateRunOut(BaseModel):
     hygiene: dict[str, int]
     hygiene_notes: list[str]
     golden_candidates: int
+    query_patterns: int = 0
     signals_considered: int
     clusters_found: int
     below_threshold: int

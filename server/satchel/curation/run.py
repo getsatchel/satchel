@@ -24,6 +24,7 @@ from satchel.curation.gaps import GapReport, detect_gaps
 from satchel.curation.golden import detect_golden_candidates
 from satchel.curation.hygiene import HygieneReport, run_hygiene
 from satchel.curation.merge import merge_duplicates
+from satchel.curation.patterns import detect_query_patterns
 from satchel.curation.signal_text import embed_pending_signals
 from satchel.curation.suggest import DraftResult, draft_suggestion, undrafted
 from satchel.llm.chat import ChatProvider
@@ -43,6 +44,7 @@ class CurationReport:
     embedded: int = 0
     hygiene: HygieneReport = field(default_factory=HygieneReport)
     golden_candidates: int = 0
+    query_patterns: int = 0
     gaps: GapReport = field(default_factory=GapReport)
     drafts: list[DraftResult] = field(default_factory=list)
     undrafted_left: int = 0
@@ -56,6 +58,7 @@ class CurationReport:
             "workspace": self.workspace, "llm": self.llm, "embedded": self.embedded,
             "hygiene": dict(self.hygiene.emitted), "hygiene_notes": list(self.hygiene.notes),
             "golden_candidates": self.golden_candidates,
+            "query_patterns": self.query_patterns,
             "signals_considered": self.gaps.signals_considered,
             "clusters_found": self.gaps.clusters_found,
             "below_threshold": self.gaps.below_threshold,
@@ -74,6 +77,7 @@ class CurationReport:
             f"  embedded {self.embedded} signal(s)",
             f"  hygiene: {self.hygiene.line()}",
             f"  golden-query candidates: {self.golden_candidates}",
+            f"  query-pattern signals: {self.query_patterns}",
             f"  gaps: {self.gaps.line()}",
         ]
         drafted = [d for d in self.drafts if d.status == "drafted"]
@@ -170,6 +174,10 @@ def run_curation(
             with workspace_session(ws_id, engine=eng) as s:
                 report.golden_candidates = detect_golden_candidates(s, ws_id, cfg, now=now)
 
+        def patterns() -> None:
+            with workspace_session(ws_id, engine=eng) as s:
+                report.query_patterns = detect_query_patterns(s, ws_id, cfg, emb, now=now)
+
         def gaps() -> None:
             # Hygiene and golden signals are new rows: embed them too (cheap) before clustering.
             with workspace_session(ws_id, engine=eng) as s:
@@ -195,6 +203,7 @@ def run_curation(
         phase("embed", embed)
         phase("hygiene", hygiene)
         phase("golden", golden)
+        phase("patterns", patterns)
         phase("gaps", gaps)
         def merge() -> None:
             with workspace_session(ws_id, engine=eng) as s:

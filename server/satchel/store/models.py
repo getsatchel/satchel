@@ -521,7 +521,10 @@ class SessionTurn(Base):
 
 class ToolCall(Base):
     __tablename__ = "tool_call"
-    __table_args__ = (Index("tool_call_turn_idx", "turn_id"),)
+    __table_args__ = (
+        Index("tool_call_turn_idx", "turn_id"),
+        Index("tool_call_fingerprint_idx", "fingerprint"),
+    )
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     session_id: Mapped[uuid.UUID] = _fk("session.id")
     # NULL only for calls that could not be placed in a turn (migration 0017).
@@ -534,6 +537,9 @@ class ToolCall(Base):
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     latency_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = _created()
+    # The query's shape (satchel.curation.fingerprint), filled by the curation pass for
+    # run_sql / query_metrics calls; '-' = no fingerprint (migration 0022).
+    fingerprint: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class ServedContext(Base):

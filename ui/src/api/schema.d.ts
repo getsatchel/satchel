@@ -2138,6 +2138,11 @@ export interface components {
             invalid_dropped: number;
             /** Llm */
             llm: string;
+            /**
+             * Query Patterns
+             * @default 0
+             */
+            query_patterns: number;
             /** Signals Considered */
             signals_considered: number;
             /** Suggestions Created */
@@ -2512,6 +2517,32 @@ export interface components {
             url: string;
             /** Username */
             username?: string | null;
+        };
+        /**
+         * GoldenParamOut
+         * @description A parameter of a proposed golden query, with the values agents used for it.
+         */
+        GoldenParamOut: {
+            /** Allowed */
+            allowed?: unknown[];
+            /** Default */
+            default?: unknown;
+            /** Description */
+            description?: string | null;
+            /**
+             * List
+             * @default false
+             */
+            list: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Observed
+             * @description Values seen in the questions behind a query pattern.
+             */
+            observed?: unknown[];
+            /** Type */
+            type: string;
         };
         /** GradeOut */
         GradeOut: {
@@ -4124,6 +4155,11 @@ export interface components {
             op: string;
             /** Ord */
             ord: number;
+            /**
+             * Parameters
+             * @description promote_golden_query only: the proposed body's parameters, each with the values seen.
+             */
+            parameters?: components["schemas"]["GoldenParamOut"][];
             /** Proposed Body */
             proposed_body: string;
             /** Proposed Key */

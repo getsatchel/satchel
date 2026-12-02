@@ -44,7 +44,7 @@ HUMAN_WEIGHT = 2
 ASSET_BONUS = 0.10
 ITEM_BONUS = 0.03
 # Signals that bypass the thresholds and are grouped by (kind, target) rather than embedding.
-BYPASS_KINDS = {"golden_candidate"}
+BYPASS_KINDS = {"golden_candidate", "query_pattern"}
 KIND_LABEL = {
     "gap_flagged": "Context gap",
     "user_doubt": "User doubt",
@@ -62,6 +62,7 @@ KIND_LABEL = {
     "overlay_out_of_sync": "Overlay out of sync",
     "endorsement_candidate": "Endorsement suggested",
     "golden_candidate": "Golden query candidate",
+    "query_pattern": "Common question",
 }
 
 
@@ -344,7 +345,7 @@ def detect_gaps(
         groups.setdefault(_bypass_key(sig), []).append(sig)
     report.clusters_found += len(groups)
     for (kind, key), members in groups.items():
-        source = "golden" if kind == "golden_candidate" else "hygiene"
+        source = "golden" if kind in ("golden_candidate", "query_pattern") else "hygiene"
         existing = s.scalars(
             select(Suggestion)
             .join(SuggestionSignal, SuggestionSignal.suggestion_id == Suggestion.id)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 from datetime import date
 from typing import Any, Literal
 
@@ -41,17 +42,50 @@ class GlossaryTerm(_Strict):
     related_assets: list[str] = Field(default_factory=list)
 
 
+ParamType = Literal["date", "timestamp", "number", "text", "boolean"]
+
+
+class GoldenParam(_Strict):
+    """A value the agent fills in: the SQL refers to it as ``:name``."""
+
+    name: str = Field(pattern=r"^[a-z_][a-z0-9_]*$", max_length=63)
+    type: ParamType = "text"
+    description: str | None = None
+    list: bool = False
+    default: Any = None
+    allowed: builtins.list[Any] = Field(default_factory=builtins.list)
+
+
 class GoldenQuery(_Strict):
     question: str = Field(min_length=1)
     variants: list[str] = Field(default_factory=list)
     sql: str | None = None
     metric_query: dict[str, Any] | None = None
     connection: str | None = None
+    parameters: list[GoldenParam] = Field(default_factory=list)
     verified_by: str | None = None
 
     def model_post_init(self, __context: Any) -> None:
         if bool(self.sql) == bool(self.metric_query):
             raise ValueError("exactly one of sql or metric_query is required")
+        names = [p.name for p in self.parameters]
+        if len(set(names)) != len(names):
+            raise ValueError("parameter names must be unique")
+        if self.parameters and not self.sql:
+            raise ValueError("parameters need sql (metric queries take none yet)")
+        if self.sql:
+            from satchel.curation.fingerprint import placeholders
+
+            try:
+                used = placeholders(self.sql)
+            except ValueError as e:
+                if not self.parameters:
+                    return  # unparseable SQL without parameters: accepted, as before
+                raise ValueError(f"sql: {e}") from e
+            if missing := [n for n in used if n not in names]:
+                raise ValueError(f"sql uses undeclared parameters: {', '.join(missing)}")
+            if unused := [n for n in names if n not in used]:
+                raise ValueError(f"parameters not used in sql: {', '.join(unused)}")
 
 
 class AssetColumn(_Strict):

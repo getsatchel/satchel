@@ -6,7 +6,7 @@ import type { EvidenceSession, SuggestionChange, SuggestionDetail, SuggestionSum
 import { CodeDiff, Pre } from "@/components/Code";
 import { ItemEditor, metaToText, parseMeta, type EditorValue } from "@/components/ItemEditor";
 import { useToast } from "@/components/Toast";
-import { EmptyState, ErrorBox, GitBadge, ICONS, ItemLink, ListDetail, ListRow, Loading, Modal, Notice, PanelSection, Segmented, SectionHeading, Sheet, StatusDot, StatusLine, Tabs, TypeBadge, useWide } from "@/components/ui";
+import { EmptyState, ErrorBox, GitBadge, ICONS, ItemLink, ListDetail, ListRow, Loading, Modal, Notice, PanelSection, Segmented, SectionHeading, Sheet, StatusDot, StatusLine, TableCard, Tabs, TypeBadge, useWide } from "@/components/ui";
 import { pageIcon } from "@/components/nav";
 import { errMsg, fullTime, isYamlType, timeAgo } from "@/lib/format";
 
@@ -223,7 +223,7 @@ function SuggestionPanel({ id, onClosed }: { id: string; onClosed: () => void })
             </span>
             {s.signal_kinds.map((k) => (
               <span key={k.kind} className="badge font-mono">
-                {k.kind} {k.count}
+                {SIGNAL_KIND_LABEL[k.kind] ?? k.kind} {k.count}
               </span>
             ))}
           </div>
@@ -318,6 +318,65 @@ function SuggestionPanel({ id, onClosed }: { id: string; onClosed: () => void })
   );
 }
 
+const SIGNAL_KIND_LABEL: Record<string, string> = { query_pattern: "Common question" };
+
+type Param = NonNullable<SuggestionChange["parameters"]>[number];
+
+const MAX_SEEN = 6;
+
+function fmtVal(v: unknown): string {
+  return typeof v === "string" ? v : JSON.stringify(v);
+}
+
+function fmtVals(vs: unknown[]): string {
+  const shown = vs.slice(0, MAX_SEEN).map(fmtVal).join(", ");
+  return vs.length > MAX_SEEN ? `${shown} +${vs.length - MAX_SEEN} more` : shown;
+}
+
+/** The parameters a proposed golden query takes, with the values agents actually used. */
+function ParametersTable({ params }: { params: Param[] }) {
+  const typeLabel = (p: Param) => (p.list ? `${p.type} list` : p.type);
+  return (
+    <div className="space-y-1.5">
+      <TableCard>
+        <thead className="border-b border-line">
+          <tr>
+            <th className="th">Parameter</th>
+            <th className="th hidden w-px whitespace-nowrap sm:table-cell">Type</th>
+            <th className="th">Values seen</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {params.map((p) => {
+            const observed = p.observed ?? [];
+            const allowed = p.allowed ?? [];
+            const showAllowed = allowed.length > 0 && fmtVals(allowed) !== fmtVals(observed);
+            return (
+              <tr key={p.name}>
+                <td className="td min-w-[8rem]">
+                  <span className="mono text-xs text-ink">:{p.name}</span>
+                  <div className="mt-0.5 text-xs text-muted sm:hidden">{typeLabel(p)}</div>
+                  {p.description && <div className="mt-0.5 text-xs text-muted">{p.description}</div>}
+                </td>
+                <td className="td hidden whitespace-nowrap text-xs text-muted sm:table-cell">{typeLabel(p)}</td>
+                <td className="td min-w-[10rem]">
+                  {observed.length > 0 ? <span className="mono text-xs [overflow-wrap:anywhere]">{fmtVals(observed)}</span> : <span className="text-xs text-muted">none recorded</span>}
+                  {showAllowed && (
+                    <div className="mt-0.5 text-xs text-muted [overflow-wrap:anywhere]">
+                      Allowed: <span className="mono">{fmtVals(allowed)}</span>
+                    </div>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </TableCard>
+      <p className="text-xs text-muted">Agents replace each :name with a value of its type. Edit names, types and descriptions in the YAML below before accepting.</p>
+    </div>
+  );
+}
+
 function ChangeCard({ suggestionId, c, open }: { suggestionId: string; c: SuggestionChange; open: boolean }) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -398,6 +457,7 @@ function ChangeCard({ suggestionId, c, open }: { suggestionId: string; c: Sugges
             {c.rationale}
           </p>
         )}
+        {c.op === "promote_golden_query" && c.parameters && c.parameters.length > 0 && <ParametersTable params={c.parameters} />}
         {gitTarget && pending && (
           <Notice tone="warn">
             This item is managed in git. Accepting records the decision and shows the proposed content to copy; make the edit in the context repository.
@@ -509,7 +569,7 @@ function Evidence({ sessions, truncated }: { sessions: EvidenceSession[]; trunca
           <ul className="mt-2 space-y-1">
             {e.signals.map((sg) => (
               <li key={sg.id} className="text-sm">
-                <span className="badge mr-2 font-mono">{sg.kind}</span>
+                <span className="badge mr-2 font-mono">{SIGNAL_KIND_LABEL[sg.kind] ?? sg.kind}</span>
                 {sg.message ?? <span className="text-muted">details withheld</span>}
               </li>
             ))}

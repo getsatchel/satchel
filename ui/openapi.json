@@ -1907,6 +1907,11 @@
             "title": "Llm",
             "type": "string"
           },
+          "query_patterns": {
+            "default": 0,
+            "title": "Query Patterns",
+            "type": "integer"
+          },
           "signals_considered": {
             "title": "Signals Considered",
             "type": "integer"
@@ -2901,6 +2906,55 @@
           "url"
         ],
         "title": "GitTestRequest",
+        "type": "object"
+      },
+      "GoldenParamOut": {
+        "description": "A parameter of a proposed golden query, with the values agents used for it.",
+        "properties": {
+          "allowed": {
+            "items": {},
+            "title": "Allowed",
+            "type": "array"
+          },
+          "default": {
+            "title": "Default"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "list": {
+            "default": false,
+            "title": "List",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "observed": {
+            "description": "Values seen in the questions behind a query pattern.",
+            "items": {},
+            "title": "Observed",
+            "type": "array"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ],
+        "title": "GoldenParamOut",
         "type": "object"
       },
       "GradeOut": {
@@ -7220,6 +7274,14 @@
           "ord": {
             "title": "Ord",
             "type": "integer"
+          },
+          "parameters": {
+            "description": "promote_golden_query only: the proposed body's parameters, each with the values seen.",
+            "items": {
+              "$ref": "#/components/schemas/GoldenParamOut"
+            },
+            "title": "Parameters",
+            "type": "array"
           },
           "proposed_body": {
             "title": "Proposed Body",
