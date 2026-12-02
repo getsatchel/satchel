@@ -3015,6 +3015,59 @@
             "title": "Days",
             "type": "integer"
           },
+          "eval_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eval At"
+          },
+          "eval_case": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its case in the Golden queries suite.",
+            "title": "Eval Case"
+          },
+          "eval_outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "error"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The case's result in the suite's latest completed run; fail marks the golden query stale (ranked lower, and a hygiene suggestion).",
+            "title": "Eval Outcome"
+          },
+          "eval_run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eval Run Id"
+          },
           "failed": {
             "description": "run_golden_query calls that failed (bad values, SQL error).",
             "title": "Failed",
@@ -3108,6 +3161,59 @@
             "description": "Successful runs in the period.",
             "title": "Calls",
             "type": "integer"
+          },
+          "eval_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eval At"
+          },
+          "eval_case": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its case in the Golden queries suite.",
+            "title": "Eval Case"
+          },
+          "eval_outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "error"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The case's result in the suite's latest completed run; fail marks the golden query stale (ranked lower, and a hygiene suggestion).",
+            "title": "Eval Outcome"
+          },
+          "eval_run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eval Run Id"
           },
           "failed": {
             "description": "run_golden_query calls that failed (bad values, SQL error).",

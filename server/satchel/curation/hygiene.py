@@ -4,6 +4,8 @@ sessions, and emit ``source='hygiene'`` signals that the gap detector turns into
 
 - ``stale_reference``: an item is linked to (or scoped to) an asset with ``dropped_at`` set.
 - ``dead_item``: a published item that was never served in ``dead_item_days`` (60).
+- ``golden_eval_failing``: a golden query whose case failed in the latest completed run of the
+  Golden queries eval suite (``satchel.curation.golden_eval``).
 - ``duplicate``: two published items of the same type whose mean chunk embeddings have
   cosine >= ``duplicate_similarity`` (0.95).
 - ``contradiction``: an LLM pairwise check over the most similar item pairs; only runs when a
@@ -322,6 +324,32 @@ def check_contradictions(
 # ----------------------------------------------------------------------------- entry point
 
 
+def check_failing_golden(
+    s: Session, workspace_id: uuid.UUID, report: HygieneReport, now: datetime
+) -> None:
+    from satchel.curation.golden_eval import golden_eval_status
+
+    failing = {k: v for k, v in golden_eval_status(s, workspace_id).items()
+               if v.outcome == "fail"}
+    if not failing:
+        return
+    items = {i.key: i for i in s.scalars(select(ContextItem).where(
+        ContextItem.workspace_id == workspace_id, ContextItem.key.in_(list(failing))))}
+    for key, st in sorted(failing.items()):
+        item = items.get(key)
+        if item is None:
+            continue
+        # The dedupe target includes the run, so a later failing run is reported again.
+        _emit(
+            s, workspace_id, report, "golden_eval_failing", f"{key}@{st.run_id}",
+            f"{key} failed its eval case {st.case_id}: the agent's SQL no longer returns the "
+            "golden query's result. Check whether the query (a schema change) or the context "
+            "agents read is at fault; fix the query or deprecate it.",
+            {"case": st.case_id, "run_id": str(st.run_id), "item": key},
+            item_ids=[item.id], now=now,
+        )
+
+
 def run_hygiene(
     s: Session, workspace_id: uuid.UUID, cfg: CurationConfig, embedder: EmbeddingProvider,
     chat: ChatProvider | None, *, now: datetime | None = None,
@@ -332,6 +360,7 @@ def run_hygiene(
     report = HygieneReport()
     check_stale_references(s, workspace_id, report, now)
     check_dead_items(s, workspace_id, cfg, report, now)
+    check_failing_golden(s, workspace_id, report, now)
     pairs = _pairs(
         _published_vectors(s, workspace_id),
         min(cfg.duplicate_similarity, cfg.contradiction_min_similarity),

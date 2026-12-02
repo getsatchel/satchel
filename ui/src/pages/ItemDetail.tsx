@@ -71,6 +71,22 @@ function GoldenUsage({ itemKey, curator }: { itemKey: string; curator: boolean }
             </ul>
           </div>
         )}
+        {u.eval_outcome && u.eval_case && (
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+            <StatusDot tone={u.eval_outcome === "pass" ? "good" : u.eval_outcome === "fail" ? "bad" : "muted"}>
+              {u.eval_outcome === "pass" ? "eval passing" : u.eval_outcome === "fail" ? "eval failing" : "eval not graded"}
+            </StatusDot>
+            <span>
+              Case <span className="font-mono">{u.eval_case}</span> in the Golden queries suite,{" "}
+              {u.eval_run_id ? (
+                <Link to={`/evals/runs/${u.eval_run_id}`} className="text-accent hover:underline" title={u.eval_at ? fullTime(u.eval_at) : undefined}>
+                  run {u.eval_at ? timeAgo(u.eval_at) : ""}
+                </Link>
+              ) : null}
+              {u.eval_outcome === "fail" && ". Agents rank it lower until it passes again."}
+            </span>
+          </p>
+        )}
         {u.failed > 0 && <p className="text-xs text-muted">{u.failed} failed {u.failed === 1 ? "run" : "runs"} (bad values or SQL errors)</p>}
       </div>
     </div>
