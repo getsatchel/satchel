@@ -102,7 +102,8 @@ def test_registry_lists_all_tools_prompts_resources(env: Env) -> None:
         "describe_table", "report_answer", "flag_context_gap", "record_user_feedback",
         "propose_context_change",
         # the example imports a connection, so the data plane is offered
-        "list_metrics", "describe_metric", "query_metrics", "run_sql", "get_result",
+        "list_metrics", "describe_metric", "query_metrics", "run_sql", "run_golden_query",
+        "get_result",
     }
     by = {t.name: t for t in tools.tools}
     assert set(by["search_context"].inputSchema["required"]) >= {"session_id", "question", "query"}

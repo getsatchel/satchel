@@ -58,7 +58,9 @@ from satchel.store.models import (
 from satchel.store.models import Session as SessionRow
 from satchel.store.scopes import session_not_eval
 
-DATA_TOOLS = {"run_sql", "query_metrics"}
+DATA_TOOLS = {"run_sql", "run_golden_query", "query_metrics"}
+# Answers from a governed definition: a metric, or a curator-verified golden query.
+GOVERNED_TOOLS = {"query_metrics", "run_golden_query"}
 CONTEXT_TOOLS = {"get_context_pack", "search_context"}
 METRIC_TOOLS = {"list_metrics", "describe_metric", "query_metrics"}
 
@@ -278,7 +280,7 @@ def _headline_values(d: _Data, current: bool) -> dict[str, float | None]:
     governed = sql_only = 0
     for t in answered:
         tools = {c.tool for c in d.calls_by_turn.get(t.id, [])}
-        if "query_metrics" in tools:
+        if tools & GOVERNED_TOOLS:
             governed += 1
         elif "run_sql" in tools:
             sql_only += 1
@@ -382,7 +384,7 @@ def compute(s: Session, days: int, level: Redaction, now: datetime | None = None
     for t in answered:
         tc = d.calls_by_turn.get(t.id, [])
         tools = {c.tool for c in tc}
-        if "query_metrics" in tools:
+        if tools & GOVERNED_TOOLS:
             governed += 1
         elif "run_sql" in tools:
             sql_only += 1

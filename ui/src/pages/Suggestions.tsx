@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { endpoints } from "@/api/endpoints";
-import type { EvidenceSession, SuggestionChange, SuggestionDetail, SuggestionSummary } from "@/api/types";
+import type { ChangeDecision, EvidenceSession, SuggestionChange, SuggestionDetail, SuggestionSummary } from "@/api/types";
 import { CodeDiff, Pre } from "@/components/Code";
 import { ItemEditor, metaToText, parseMeta, type EditorValue } from "@/components/ItemEditor";
 import { useToast } from "@/components/Toast";
@@ -377,6 +377,12 @@ function ParametersTable({ params }: { params: Param[] }) {
   );
 }
 
+function evalNote(r: ChangeDecision): string {
+  if (r.eval_case) return ` Added eval case ${r.eval_case} to Golden queries.`;
+  if (r.eval_case_note) return ` No eval case added: ${r.eval_case_note}.`;
+  return "";
+}
+
 function ChangeCard({ suggestionId, c, open }: { suggestionId: string; c: SuggestionChange; open: boolean }) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -391,6 +397,8 @@ function ChangeCard({ suggestionId, c, open }: { suggestionId: string; c: Sugges
   const isNew = c.target_key === null;
   const gitTarget = c.target_managed_by === "git";
   const pending = c.status === "pending" && open;
+  const canEval = c.op === "promote_golden_query" && /^sql\s*:/m.test(c.proposed_body) && !gitTarget;
+  const [addEval, setAddEval] = useState(true);
 
   const accept = useMutation({
     mutationFn: (edited: boolean) => {
@@ -399,6 +407,7 @@ function ChangeCard({ suggestionId, c, open }: { suggestionId: string; c: Sugges
       return endpoints.acceptSuggestionChange(suggestionId, c.id, {
         ...(edited ? { body: ev.body, meta: meta.value } : {}),
         ...(isNew && key.trim() && key.trim() !== c.proposed_key ? { key: key.trim() } : {}),
+        ...(canEval ? { add_eval_case: addEval } : {}),
       });
     },
     onSuccess: (r) => {
@@ -407,7 +416,7 @@ function ChangeCard({ suggestionId, c, open }: { suggestionId: string; c: Sugges
         r.edit_in_git
           ? (r.message ?? "Edit this in git")
           : r.item_key
-            ? `Draft saved: ${r.item_key}. Review it under Changes.`
+            ? `Draft saved: ${r.item_key}. Review it under Changes.${evalNote(r)}`
             : "Accepted",
       );
       setEditing(false);
@@ -437,7 +446,16 @@ function ChangeCard({ suggestionId, c, open }: { suggestionId: string; c: Sugges
           {c.status !== "pending" && <StatusDot tone={c.status === "rejected" ? "bad" : "good"}>{c.status}</StatusDot>}
         </div>
         {pending && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {canEval && (
+              <label
+                className="flex min-h-10 items-center gap-1.5 text-xs text-muted sm:min-h-0"
+                title="Adds the question and its SQL to the Golden queries eval suite, so a change that breaks this query fails the eval"
+              >
+                <input type="checkbox" checked={addEval} onChange={(e) => setAddEval(e.target.checked)} />
+                Also add as an eval case
+              </label>
+            )}
             <button className="btn btn-danger" onClick={() => setRejecting(true)}>
               Reject
             </button>
@@ -477,6 +495,11 @@ function ChangeCard({ suggestionId, c, open }: { suggestionId: string; c: Sugges
         {c.status === "accepted" && typeof c.result["item_key"] === "string" && (
           <p className="text-sm">
             Draft saved as <ItemLink itemKey={c.result["item_key"]} />. Preview and publish it from <Link to="/releases" className="text-accent hover:underline">Releases</Link>.
+            {typeof c.result["eval_case"] === "string" && (
+              <>
+                {" "}Added eval case <span className="mono text-xs">{c.result["eval_case"]}</span> to <Link to="/evals" className="text-accent hover:underline">Golden queries</Link>.
+              </>
+            )}
           </p>
         )}
         {manual && (

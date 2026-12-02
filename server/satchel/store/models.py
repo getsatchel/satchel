@@ -542,6 +542,29 @@ class ToolCall(Base):
     fingerprint: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
+class GoldenQueryUse(Base):
+    """A call answered with a golden query (migration 0023): ``via = 'tool'`` for
+    ``run_golden_query``, ``'match'`` for a run_sql / query_metrics call with the same shape,
+    found by the curation pass. ``params`` holds the values used (empty in sensitive sessions)."""
+
+    __tablename__ = "golden_query_use"
+    __table_args__ = (
+        UniqueConstraint("tool_call_id", name="golden_query_use_tool_call_uq"),
+        CheckConstraint("via in ('tool','match')", name="golden_query_use_via_ck"),
+        Index("golden_query_use_item_idx", "item_id", "created_at"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    workspace_id: Mapped[uuid.UUID] = _fk("workspace.id")
+    item_id: Mapped[uuid.UUID] = _fk("context_item.id")
+    version_id: Mapped[uuid.UUID | None] = _fk("context_version.id", nullable=True)
+    tool_call_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tool_call.id"))
+    user_id: Mapped[uuid.UUID | None] = _fk("app_user.id", nullable=True)
+    via: Mapped[str] = mapped_column(Text)
+    params: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    ok: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    created_at: Mapped[datetime] = _created()
+
+
 class ServedContext(Base):
     __tablename__ = "served_context"
     tool_call_id: Mapped[int] = mapped_column(

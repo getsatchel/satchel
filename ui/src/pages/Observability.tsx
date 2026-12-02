@@ -357,6 +357,8 @@ function AdoptionTab({ a }: { a: Analytics }) {
   const ad = a.adoption;
   const h = a.headline;
   const q = pivot(ad.per_day, (d) => d.day, (d) => d.client, (d) => d.questions);
+  const golden = useQuery({ queryKey: ["golden-usage", a.days], queryFn: () => endpoints.goldenUsage(a.days), placeholderData: (p) => p });
+  const used = (golden.data?.golden_queries ?? []).filter((g) => g.calls > 0).slice(0, 10);
   return (
     <>
       <div className="card overflow-hidden">
@@ -372,6 +374,40 @@ function AdoptionTab({ a }: { a: Analytics }) {
       </Section>
       <Section title="People per week" icon={ICONS.user}>
         <Bars rows={ad.people_per_week.map((w) => ({ x: w.week, people: w.people }))} keys={["people"]} x="x" label="Active people per week" />
+      </Section>
+      <Section title="Most used golden queries" icon={ICONS.list}>
+        {golden.isError ? (
+          <ErrorBox error={golden.error} />
+        ) : used.length === 0 ? (
+          <Empty>{golden.isPending ? "Loading." : "No golden query has been used yet."}</Empty>
+        ) : (
+          <TableCard>
+            <thead className="border-b border-line">
+              <tr>
+                <th className="th w-full">Golden query</th>
+                <th className="th text-right">People</th>
+                <th className="th text-right">Runs</th>
+                <th className="th hidden text-right sm:table-cell" title="Share of runs made through the run_golden_query tool">
+                  Via tool
+                </th>
+                <th className="th hidden text-right sm:table-cell">Last used</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {used.map((g) => (
+                <tr key={g.key}>
+                  <td className="td">
+                    <ItemLink itemKey={g.key} />
+                  </td>
+                  <td className="td text-right tabular-nums">{g.users}</td>
+                  <td className="td text-right tabular-nums">{g.calls}</td>
+                  <td className="td hidden text-right tabular-nums sm:table-cell">{pct(g.via_tool / g.calls)}</td>
+                  <td className="td hidden text-right sm:table-cell">{g.last_used_at ? <When at={g.last_used_at} /> : "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </TableCard>
+        )}
       </Section>
       <Section title="People" icon={ICONS.user}>
         <TableCard>

@@ -21,6 +21,7 @@ from satchel.api import (
     catalog,
     connections,
     evals,
+    golden,
     hooks,
     library,
     llm,
@@ -215,6 +216,7 @@ def create_app(
     app.include_router(workspace_settings.make_router(auth))
     app.include_router(members.make_router(auth))
     app.include_router(tokens.make_router(auth))
+    app.include_router(golden.make_router(auth))
 
     search_r = APIRouter(tags=["retrieval"])
 

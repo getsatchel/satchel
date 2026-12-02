@@ -119,3 +119,7 @@ export type GitTestRequest = S["GitTestRequest"];
 export type GitTestOut = S["GitTestOut"];
 
 export type AgentInstructionsInfo = S["AgentInstructionsInfo"];
+
+export type GoldenUsage = S["GoldenUsageOut"];
+export type GoldenUsageList = S["GoldenUsageList"];
+export type GoldenUsageDetail = Req<Omit<S["GoldenUsageDetail"], "top_values">> & { top_values: S["ParamValues"][] };

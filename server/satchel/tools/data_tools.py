@@ -3,6 +3,7 @@ describe_metric. Only offered when the workspace has at least one connection."""
 
 from __future__ import annotations
 
+import json
 import re
 import uuid
 from datetime import UTC, datetime
@@ -11,11 +12,12 @@ from urllib.parse import quote
 
 import pyarrow as pa
 import sqlglot
+import yaml
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import select
 
 from satchel import limits
-from satchel.core.item_types import yaml_item_dict
+from satchel.core.item_types import GoldenQuery, yaml_item_dict
 from satchel.data.connections import (
     ConnectionError_,
     open_connector,
@@ -26,6 +28,7 @@ from satchel.data.connectors import SqlTimeout
 from satchel.data.facts import Facts, choose_chart
 from satchel.data.facts import compute as compute_facts
 from satchel.data.gateway import GatewayResult, GuardrailError, run_guarded
+from satchel.data.golden_params import ParamError, bind
 from satchel.data.results import column_kind, json_cell, markdown_table, read_page, store_result
 from satchel.data.semantic import (
     OPERATORS,
@@ -46,6 +49,7 @@ from satchel.store.models import (
     ContextItem,
     ContextVersion,
     Feedback,
+    GoldenQueryUse,
     QueryResult,
     ServedContext,
     SessionTurn,
@@ -86,6 +90,15 @@ class RunSqlArgs(_Base):
     sql: str = Field(min_length=1, description="One read-only SELECT / WITH statement")
     title: str | None = Field(default=None, max_length=120, description=_TITLE)
     connection: str | None = Field(default=None, description="Connection name (if several)")
+
+
+class RunGoldenQueryArgs(_Base):
+    session_id: str = Field(description=_SID)
+    question: str = Field(description=_Q)
+    key: str = Field(min_length=1, description="The golden query's key, e.g. queries/x.yaml")
+    params: dict[str, Any] = Field(default_factory=dict,
+                                   description="Values for the query's :name parameters")
+    title: str | None = Field(default=None, max_length=120, description=_TITLE)
 
 
 class FilterArg(_Base):
@@ -508,11 +521,16 @@ def _execute(
 
 def run_sql(c: Call) -> str:
     a: RunSqlArgs = c.args
+    return _run_sql_text(c, a.sql, _conn(c, a.connection), a.title)
+
+
+def _run_sql_text(c: Call, sql: str, conn: Connection, title: str | None,
+                  tool: str = "run_sql") -> str:
+    """Run SQL through the guarded gateway, store the result and build the card."""
     assert c.session is not None
-    conn = _conn(c, a.connection)
-    gr, err, kind = _execute(c, conn, a.sql)
+    gr, err, kind = _execute(c, conn, sql)
     tcid = c.ensure_tool_call()
-    run = SqlRun(a.sql, conn.kind, conn.id, err, kind)
+    run = SqlRun(sql, conn.kind, conn.id, err, kind)
     for sp in extract_sql_signals(
         c.s,
         session_id=c.session.id,
@@ -531,13 +549,45 @@ def run_sql(c: Call) -> str:
         raise ToolUserError(f"{prefix}: {err}.{hint}", persist=True)
     row = store_result(
         c.s, workspace_id=c.ctx.principal.workspace_id, session_id=c.session.id,
-        tool_call_id=tcid, connection_id=conn.id, sql=a.sql, table=gr.table,
+        tool_call_id=tcid, connection_id=conn.id, sql=sql, table=gr.table,
         truncated=gr.truncated,
     )
     c.result_meta.update(rows=row.row_count, truncated=gr.truncated, result_id=str(row.id),
                          tables=gr.tables)
     formats = _asset_doc_formats(c, gr.tables, gr.table.column_names)
-    return _finish(c, "run_sql", row, gr, conn, a.sql, a.title, formats)
+    return _finish(c, tool, row, gr, conn, sql, title, formats)
+
+
+def run_golden_query(c: Call) -> str:
+    a: RunGoldenQueryArgs = c.args
+    assert c.session is not None
+    found = next(((i, v) for i, v in c.s.execute(_release_published(c))
+                  if i.key == a.key), None)
+    if found is None or found[0].type != "golden_query":
+        raise ToolUserError(f"No published golden query with key {a.key!r}. Use search_context "
+                            "to find golden queries; their keys start with the tag [ctx:...].")
+    item, ver = found
+    q = GoldenQuery.model_validate(yaml.safe_load(ver.body))
+    if not q.sql:
+        raise ToolUserError(f"{a.key} is a metric query; run it with query_metrics: "
+                            f"{json.dumps(q.metric_query)}")
+    conn = _conn(c, q.connection)
+    try:
+        sql, values = bind(q.sql, q.parameters, a.params, sqlglot_dialect(conn.kind))
+    except ParamError as e:
+        raise ToolUserError(f"{a.key}: {e}") from None
+    tcid = c.ensure_tool_call()
+    _log_served(c, [(ver.id, None)])
+    use = GoldenQueryUse(
+        workspace_id=c.ctx.principal.workspace_id, item_id=item.id, version_id=ver.id,
+        tool_call_id=tcid, user_id=c.ctx.principal.user_id, via="tool",
+        params={} if c.session.sensitive else values, ok=False)
+    c.s.add(use)
+    c.s.flush()
+    c.result_meta.update(golden_key=a.key, sql=sql, params=use.params)
+    out = _run_sql_text(c, sql, conn, a.title or q.question, tool="run_golden_query")
+    use.ok = True
+    return out
 
 
 def _finish(
@@ -744,7 +794,7 @@ def rate_result(c: Call) -> dict[str, Any]:
 
 ANSWER_RESULTS = 4  # tabs on the answer card
 ANSWER_ROWS = 200  # rows of each result sent with the answer card
-_DATA_TOOLS = ("run_sql", "query_metrics")
+_DATA_TOOLS = ("run_sql", "run_golden_query", "query_metrics")
 
 
 def _step(tc: ToolCall) -> dict[str, Any]:
@@ -771,6 +821,8 @@ def _step(tc: ToolCall) -> dict[str, Any]:
         label = f"Read {a.get('key', 'an item')}"
     elif tc.tool == "run_sql":
         label = f"Ran SQL: {card.get('title') or 'a query'}"
+    elif tc.tool == "run_golden_query":
+        label = f"Ran the verified query {a.get('key', '')}: {card.get('title') or ''}".rstrip(": ")
     elif tc.tool == "query_metrics":
         metrics = ", ".join(a.get("metrics") or []) or "a metric"
         label = f"Queried {card.get('title') or metrics}"
@@ -858,6 +910,8 @@ def build_data_tools() -> list[ToolDef]:
         # question gets one card. They still return the payload, for that card's "Load more".
         tool("query_metrics", text.D_QUERY_METRICS, QueryMetricsArgs, query_metrics, question=True),
         tool("run_sql", text.D_RUN_SQL, RunSqlArgs, run_sql, question=True),
+        tool("run_golden_query", text.D_RUN_GOLDEN_QUERY, RunGoldenQueryArgs, run_golden_query,
+             question=True),
         tool("get_result", text.D_GET_RESULT, GetResultArgs, get_result),
         ToolDef("rate_result", text.D_RATE_RESULT, RateResultArgs, rate_result,
                 requires_connection=True, app_only=True),

@@ -4,6 +4,12 @@
       "AcceptChangeRequest": {
         "description": "Optional edits made before accepting (\"edit and accept\").",
         "properties": {
+          "add_eval_case": {
+            "default": true,
+            "description": "Only for promote_golden_query (ignored otherwise): also add the query as a case in the 'golden-queries' eval suite.",
+            "title": "Add Eval Case",
+            "type": "boolean"
+          },
           "body": {
             "anyOf": [
               {
@@ -953,6 +959,28 @@
           "edit_in_git": {
             "title": "Edit In Git",
             "type": "boolean"
+          },
+          "eval_case": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eval Case"
+          },
+          "eval_case_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eval Case Note"
           },
           "item_key": {
             "anyOf": [
@@ -2019,6 +2047,25 @@
         "title": "DayClientQuestions",
         "type": "object"
       },
+      "DayCount": {
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "calls"
+        ],
+        "title": "DayCount",
+        "type": "object"
+      },
       "DayValue": {
         "properties": {
           "day": {
@@ -2955,6 +3002,160 @@
           "type"
         ],
         "title": "GoldenParamOut",
+        "type": "object"
+      },
+      "GoldenUsageDetail": {
+        "properties": {
+          "calls": {
+            "description": "Successful runs in the period.",
+            "title": "Calls",
+            "type": "integer"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "failed": {
+            "description": "run_golden_query calls that failed (bad values, SQL error).",
+            "title": "Failed",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Most recent successful use, any time.",
+            "title": "Last Used At"
+          },
+          "per_day": {
+            "items": {
+              "$ref": "#/components/schemas/DayCount"
+            },
+            "title": "Per Day",
+            "type": "array"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "top_values": {
+            "description": "Curators only: the parameter values used most.",
+            "items": {
+              "$ref": "#/components/schemas/ParamValues"
+            },
+            "title": "Top Values",
+            "type": "array"
+          },
+          "users": {
+            "description": "Distinct people in the period.",
+            "title": "Users",
+            "type": "integer"
+          },
+          "via_tool": {
+            "description": "Of those, through run_golden_query.",
+            "title": "Via Tool",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "state",
+          "users",
+          "calls",
+          "via_tool",
+          "failed",
+          "last_used_at",
+          "days",
+          "per_day"
+        ],
+        "title": "GoldenUsageDetail",
+        "type": "object"
+      },
+      "GoldenUsageList": {
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "golden_queries": {
+            "items": {
+              "$ref": "#/components/schemas/GoldenUsageOut"
+            },
+            "title": "Golden Queries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "golden_queries"
+        ],
+        "title": "GoldenUsageList",
+        "type": "object"
+      },
+      "GoldenUsageOut": {
+        "properties": {
+          "calls": {
+            "description": "Successful runs in the period.",
+            "title": "Calls",
+            "type": "integer"
+          },
+          "failed": {
+            "description": "run_golden_query calls that failed (bad values, SQL error).",
+            "title": "Failed",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Most recent successful use, any time.",
+            "title": "Last Used At"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "users": {
+            "description": "Distinct people in the period.",
+            "title": "Users",
+            "type": "integer"
+          },
+          "via_tool": {
+            "description": "Of those, through run_golden_query.",
+            "title": "Via Tool",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "state",
+          "users",
+          "calls",
+          "via_tool",
+          "failed",
+          "last_used_at"
+        ],
+        "title": "GoldenUsageOut",
         "type": "object"
       },
       "GradeOut": {
@@ -5007,6 +5208,25 @@
           "question"
         ],
         "title": "PackRequest",
+        "type": "object"
+      },
+      "ParamValues": {
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "values": {
+            "additionalProperties": true,
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "values",
+          "calls"
+        ],
+        "title": "ParamValues",
         "type": "object"
       },
       "Performance": {
@@ -11529,6 +11749,201 @@
         "summary": "Get Suite",
         "tags": [
           "evals"
+        ]
+      }
+    },
+    "/v1/golden-queries/usage": {
+      "get": {
+        "operationId": "list_usage",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-satchel-workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Satchel-Workspace"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-satchel-user",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Satchel-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoldenUsageList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Usage",
+        "tags": [
+          "golden-queries"
+        ]
+      }
+    },
+    "/v1/golden-queries/usage/{key}": {
+      "get": {
+        "operationId": "item_usage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-satchel-workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Satchel-Workspace"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-satchel-user",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Satchel-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoldenUsageDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Item Usage",
+        "tags": [
+          "golden-queries"
         ]
       }
     },

@@ -53,6 +53,8 @@ import type {
   LlmTestRequest,
   Me,
   Analytics,
+  GoldenUsageDetail,
+  GoldenUsageList,
   ObservabilitySummary,
   PackOut,
   PreviewOut,
@@ -168,7 +170,7 @@ export const endpoints = {
   acceptSuggestionChange: (
     id: string,
     changeId: string,
-    req: { body?: string; meta?: Record<string, unknown>; key?: string },
+    req: { body?: string; meta?: Record<string, unknown>; key?: string; add_eval_case?: boolean },
   ) => api.post<ChangeDecision>(`/v1/suggestions/${id}/changes/${changeId}/accept`, req),
   rejectSuggestionChange: (id: string, changeId: string, reason: string | null) =>
     api.post<ChangeDecision>(`/v1/suggestions/${id}/changes/${changeId}/reject`, { reason }),
@@ -206,6 +208,8 @@ export const endpoints = {
     api.post<PackOut>(`/v1/previews/${id}/context-pack`, { question }),
 
   summary: (days: number) => api.get<ObservabilitySummary>("/v1/observability/summary", { days }),
+  goldenUsage: (days: number) => api.get<GoldenUsageList>("/v1/golden-queries/usage", { days }),
+  goldenUsageOf: (key: string, days: number) => api.get<GoldenUsageDetail>(`/v1/golden-queries/usage/${keyPath(key)}`, { days }),
   analytics: (days: number) => api.get<Analytics>("/v1/observability/analytics", { days }),
   listSessions: (q: { client?: string; status?: string; user_id?: string; limit?: number; offset?: number }) =>
     api.get<SessionPage>("/v1/sessions", { limit: 50, ...q }),

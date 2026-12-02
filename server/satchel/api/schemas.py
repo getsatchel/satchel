@@ -778,6 +778,11 @@ class AcceptChangeRequest(BaseModel):
     body: str | None = None
     meta: dict[str, Any] | None = None
     key: str | None = None  # for a new item
+    add_eval_case: bool = Field(
+        default=True,
+        description="Only for promote_golden_query (ignored otherwise): also add the query as "
+                    "a case in the 'golden-queries' eval suite.",
+    )
 
 
 class RejectChangeRequest(BaseModel):
@@ -795,6 +800,8 @@ class ChangeDecision(BaseModel):
     item_seq: int | None
     edit_in_git: bool
     message: str | None
+    eval_case: str | None = None  # the eval case added to the 'golden-queries' suite
+    eval_case_note: str | None = None  # why no eval case was added, when one was asked for
 
 
 class CurateRunRequest(BaseModel):

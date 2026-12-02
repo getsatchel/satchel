@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import difflib
+import math
 import re
 import uuid
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import and_, case, distinct, func, or_, select, text
@@ -22,6 +24,7 @@ from satchel.store.models import (
     ContextItem,
     ContextVersion,
     Feedback,
+    GoldenQueryUse,
     Release,
     ReleaseItem,
     ServedContext,
@@ -406,6 +409,15 @@ def _apply_exclusions(
         items.pop(vid, None)
 
 
+USAGE_DAYS = 30
+USAGE_CAP = 0.3
+
+
+def usage_boost(users: int) -> float:
+    """+0.1 per e-fold of distinct users, capped, so popularity can't bury a newer item."""
+    return min(USAGE_CAP, 0.1 * math.log1p(users)) if users > 0 else 0.0
+
+
 def _apply_priors(
     session: Session,
     items: dict[uuid.UUID, RankedItem],
@@ -468,6 +480,17 @@ def _apply_priors(
     ):
         vote(item_id, HUMAN_VOTE * float(up), HUMAN_VOTE * float(down))
 
+    # Golden queries people actually use rank higher: distinct users over the last 30 days.
+    golden = [r.item_id for r in items.values() if r.type == "golden_query"]
+    used: dict[uuid.UUID, int] = {}
+    if golden:
+        since = datetime.now(UTC) - timedelta(days=USAGE_DAYS)
+        used = {i: int(n) for i, n in session.execute(
+            select(GoldenQueryUse.item_id, func.count(distinct(GoldenQueryUse.user_id)))
+            .where(GoldenQueryUse.item_id.in_(golden), GoldenQueryUse.ok.is_(True),
+                   GoldenQueryUse.created_at >= since)
+            .group_by(GoldenQueryUse.item_id))}
+
     conn_id: uuid.UUID | None = None
     asset_conn: dict[uuid.UUID, uuid.UUID | None] = {}
     if connection:
@@ -491,6 +514,7 @@ def _apply_priors(
             1
             + 0.5 * bool(r.meta.get("endorsed"))
             + 0.3 * (r.type == "golden_query")
+            + usage_boost(used.get(r.item_id, 0))
             + 0.2 * helpful
         )
         fresh = 0.5 if r.version_id in stale else 1.0
