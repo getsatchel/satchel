@@ -75,6 +75,18 @@ saw and the SQL the agent actually ran, with real values. The case id comes from
 again replaces that case. Metric queries (no SQL) get no case. Satchel leaves the suite alone
 when it is managed in git or already has 100 cases, and says so in the accept message.
 
+When a golden query's case fails in the suite's latest completed run (no attempt passed), the
+golden query is **stale** until a later run passes:
+
+- search and context packs rank it lower, as they do items that refer to dropped tables;
+- curation raises a hygiene suggestion, "Golden query failing its eval", to fix the query or
+  deprecate it (once per failing run);
+- its page in the Library, and Observability → Adoption, show **eval failing** with a link to the run.
+
+A failure can also mean the context agents read has drifted, not that the query broke, so check
+the run's transcript before changing the query. Run the suite on a schedule (`schedule:` in the
+suite, or **Evals** → the suite) so this is noticed without anyone running it.
+
 ## Running a suite
 
 - **UI** (curators and admins): **Evals** → Suites → **Run**, then pick a published release or a preview.

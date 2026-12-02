@@ -436,6 +436,13 @@ def _apply_priors(
             .where(ContextEntityLink.version_id.in_(vids), Asset.dropped_at.is_not(None))
         )
     )
+    # A golden query whose eval case failed in the latest Golden queries run is stale too.
+    if any(r.type == "golden_query" for r in items.values()):
+        from satchel.curation.golden_eval import golden_eval_status
+
+        failing = {k for k, v in golden_eval_status(session, wid).items() if v.outcome == "fail"}
+        stale |= {r.version_id for r in items.values()
+                  if r.type == "golden_query" and r.key in failing}
     votes: dict[uuid.UUID, tuple[float, float]] = {}
 
     def vote(item_id: uuid.UUID, up: float, down: float) -> None:

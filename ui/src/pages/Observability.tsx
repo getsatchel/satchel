@@ -10,6 +10,7 @@ import {
   Feedback,
   ICONS,
   ItemLink,
+  StatusDot,
   Loading,
   Meter,
   PageHeader,
@@ -397,7 +398,10 @@ function AdoptionTab({ a }: { a: Analytics }) {
               {used.map((g) => (
                 <tr key={g.key}>
                   <td className="td">
-                    <ItemLink itemKey={g.key} />
+                    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <ItemLink itemKey={g.key} />
+                      {g.eval_outcome === "fail" && <StatusDot tone="bad">eval failing</StatusDot>}
+                    </span>
                   </td>
                   <td className="td text-right tabular-nums">{g.users}</td>
                   <td className="td text-right tabular-nums">{g.calls}</td>

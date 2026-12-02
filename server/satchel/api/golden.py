@@ -10,7 +10,7 @@
 import uuid
 from collections import Counter
 from datetime import UTC, date, datetime, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import yaml
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import distinct, func, select
 
 from satchel.api.auth import Auth, Caller
+from satchel.curation.golden_eval import GoldenEvalStatus, golden_eval_status
 from satchel.store.db import workspace_session
 from satchel.store.models import ContextItem, ContextVersion, GoldenQueryUse
 
@@ -32,6 +33,12 @@ class GoldenUsageOut(BaseModel):
     via_tool: int = Field(description="Of those, through run_golden_query.")
     failed: int = Field(description="run_golden_query calls that failed (bad values, SQL error).")
     last_used_at: datetime | None = Field(description="Most recent successful use, any time.")
+    eval_case: str | None = Field(None, description="Its case in the Golden queries suite.")
+    eval_outcome: Literal["pass", "fail", "error"] | None = Field(
+        None, description="The case's result in the suite's latest completed run; fail marks "
+        "the golden query stale (ranked lower, and a hygiene suggestion).")
+    eval_run_id: uuid.UUID | None = None
+    eval_at: datetime | None = None
 
 
 class GoldenUsageList(BaseModel):
@@ -89,10 +96,14 @@ def make_router(auth: Auth) -> APIRouter:
             .where(U.item_id.in_(item_ids)).group_by(U.item_id))
         return {row[0]: row[1:] for row in rows}
 
-    def out(item: ContextItem, stats: Any) -> dict[str, Any]:
+    def out(item: ContextItem, stats: Any, ev: GoldenEvalStatus | None) -> dict[str, Any]:
         users, calls, via_tool, failed, last = stats or (0, 0, 0, 0, None)
         return {"key": item.key, "state": item.state, "users": users, "calls": calls,
-                "via_tool": via_tool, "failed": failed, "last_used_at": last}
+                "via_tool": via_tool, "failed": failed, "last_used_at": last,
+                "eval_case": ev.case_id if ev else None,
+                "eval_outcome": ev.outcome if ev else None,
+                "eval_run_id": ev.run_id if ev else None,
+                "eval_at": ev.finished_at if ev else None}
 
     @r.get("/v1/golden-queries/usage", response_model=GoldenUsageList)
     def list_usage(who: Who, days: Days = 30) -> GoldenUsageList:
@@ -101,7 +112,8 @@ def make_router(auth: Auth) -> APIRouter:
             items = list(s.scalars(select(ContextItem).where(
                 ContextItem.type == "golden_query", ContextItem.state != "deprecated")))
             stats = summary(s, [i.id for i in items], since)
-            rows = [GoldenUsageOut(**out(i, stats.get(i.id))) for i in items]
+            evs = golden_eval_status(s, who.workspace_id)
+            rows = [GoldenUsageOut(**out(i, stats.get(i.id), evs.get(i.key))) for i in items]
         rows.sort(key=lambda x: (-x.users, -x.calls, x.key))
         return GoldenUsageList(days=days, golden_queries=rows)
 
@@ -134,7 +146,8 @@ def make_router(auth: Auth) -> APIRouter:
                     vals[k] = p
                 top = [ParamValues(values=_ordered(vals[k], order), calls=n)
                        for k, n in seen.most_common(10)]
-            return GoldenUsageDetail(**out(item, stats), days=days, per_day=per_day,
+            ev = golden_eval_status(s, who.workspace_id).get(item.key)
+            return GoldenUsageDetail(**out(item, stats, ev), days=days, per_day=per_day,
                                      top_values=top)
 
     return r

@@ -122,3 +122,56 @@ def add_golden_case(
         suite = cur.model_copy(update={"cases": cases})
     saved, created = save_suite(s, workspace_id, suite, created_by=user_id)
     return GoldenCaseResult(case.id, None, saved.version_seq, created)
+
+
+# ----------------------------------------------------------------------------- eval status
+
+
+@dataclass(frozen=True)
+class GoldenEvalStatus:
+    """A golden query's case in the latest finished run of the Golden queries suite."""
+
+    case_id: str
+    outcome: str  # pass | fail (no attempt passed) | error (the harness could not grade it)
+    run_id: uuid.UUID
+    finished_at: Any
+
+
+def golden_eval_status(s: Session, workspace_id: uuid.UUID) -> dict[str, GoldenEvalStatus]:
+    """Item key → its case's result in the latest completed run of the ``golden-queries`` suite.
+
+    A case passes when any attempt passed, fails when an attempt failed and none passed, and is
+    ``error`` otherwise (skipped or not graded). Cases map back to golden queries by
+    :func:`case_id_for`, so a case a person renamed in the suite no longer maps."""
+    from sqlalchemy import select
+
+    from satchel.store.models import ContextItem, EvalCaseResult, EvalRun, EvalSuite
+
+    run = s.execute(
+        select(EvalRun.id, EvalRun.finished_at)
+        .join(EvalSuite, EvalSuite.id == EvalRun.suite_id)
+        .where(EvalRun.workspace_id == workspace_id, EvalSuite.key == SUITE_KEY,
+               EvalRun.status == "completed", EvalRun.finished_at.is_not(None))
+        .order_by(EvalRun.finished_at.desc()).limit(1)
+    ).first()
+    if run is None:
+        return {}
+    outcomes: dict[str, set[str]] = {}
+    for case_key, outcome in s.execute(
+        select(EvalCaseResult.case_key, EvalCaseResult.outcome)
+        .where(EvalCaseResult.run_id == run.id)
+    ):
+        outcomes.setdefault(case_key, set()).add(outcome)
+    if not outcomes:
+        return {}
+    keys = s.scalars(select(ContextItem.key).where(
+        ContextItem.workspace_id == workspace_id, ContextItem.type == "golden_query",
+        ContextItem.state != "deprecated"))
+    out: dict[str, GoldenEvalStatus] = {}
+    for key in keys:
+        got = outcomes.get(case_id_for(key))
+        if not got:
+            continue
+        outcome = "pass" if "pass" in got else "fail" if "fail" in got else "error"
+        out[key] = GoldenEvalStatus(case_id_for(key), outcome, run.id, run.finished_at)
+    return out

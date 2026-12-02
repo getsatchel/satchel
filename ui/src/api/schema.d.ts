@@ -2607,6 +2607,20 @@ export interface components {
             calls: number;
             /** Days */
             days: number;
+            /** Eval At */
+            eval_at?: string | null;
+            /**
+             * Eval Case
+             * @description Its case in the Golden queries suite.
+             */
+            eval_case?: string | null;
+            /**
+             * Eval Outcome
+             * @description The case's result in the suite's latest completed run; fail marks the golden query stale (ranked lower, and a hygiene suggestion).
+             */
+            eval_outcome?: ("pass" | "fail" | "error") | null;
+            /** Eval Run Id */
+            eval_run_id?: string | null;
             /**
              * Failed
              * @description run_golden_query calls that failed (bad values, SQL error).
@@ -2653,6 +2667,20 @@ export interface components {
              * @description Successful runs in the period.
              */
             calls: number;
+            /** Eval At */
+            eval_at?: string | null;
+            /**
+             * Eval Case
+             * @description Its case in the Golden queries suite.
+             */
+            eval_case?: string | null;
+            /**
+             * Eval Outcome
+             * @description The case's result in the suite's latest completed run; fail marks the golden query stale (ranked lower, and a hygiene suggestion).
+             */
+            eval_outcome?: ("pass" | "fail" | "error") | null;
+            /** Eval Run Id */
+            eval_run_id?: string | null;
             /**
              * Failed
              * @description run_golden_query calls that failed (bad values, SQL error).

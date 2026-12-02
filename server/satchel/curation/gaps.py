@@ -63,6 +63,7 @@ KIND_LABEL = {
     "endorsement_candidate": "Endorsement suggested",
     "golden_candidate": "Golden query candidate",
     "query_pattern": "Common question",
+    "golden_eval_failing": "Golden query failing its eval",
 }
 
 
