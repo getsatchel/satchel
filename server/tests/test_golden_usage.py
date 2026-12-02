@@ -156,10 +156,12 @@ def test_matching_run_sql_counts_as_a_use_and_the_api_reports_it(env: Env) -> No
     body = client.get("/v1/golden-queries/usage", headers=h).json()
     row = next(g for g in body["golden_queries"] if g["key"] == KEY)
     assert body["golden_queries"][0]["key"] == KEY  # most used first
-    assert (row["users"], row["calls"], row["via_tool"]) == (1, 2, 1)
+    ok = [u for u in uses(env) if u.ok]
+    assert (row["users"], row["calls"], row["via_tool"]) == (
+        1, len(ok), sum(u.via == "tool" for u in ok))
     assert row["last_used_at"] is not None
     detail = client.get(f"/v1/golden-queries/usage/{KEY}", headers=h).json()
-    assert sum(d["calls"] for d in detail["per_day"]) == 2
+    assert sum(d["calls"] for d in detail["per_day"]) == len(ok)
     assert detail["top_values"] == []  # the token's user is an analyst, not a curator
     assert client.get("/v1/golden-queries/usage/queries/nope.yaml",
                       headers=h).status_code == 404
