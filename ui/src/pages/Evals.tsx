@@ -516,7 +516,7 @@ function Runs() {
 
 function RunRow({ r, checked, onCheck, onOpen }: { r: EvalRun; checked: boolean; onCheck: () => void; onOpen: () => void }) {
   return (
-    <tr className={`cursor-pointer ${checked ? "bg-accent-soft/70 shadow-[inset_2px_0_0_rgb(var(--accent))]" : "hover:bg-sunken/70"}`} onClick={onOpen}>
+    <tr className={`cursor-pointer transition-colors ${checked ? "bg-accent-soft/45" : "hover:bg-sunken/70"}`} onClick={onOpen}>
       <td className="td" onClick={(e) => e.stopPropagation()}>
         <input
           type="checkbox"
