@@ -59,6 +59,22 @@ it starts (`GET /v1/evals/model?suite=<key>&model=<override>`). If the suite pin
 workspace doesn't have, the picker starts on the workspace's own model. If no model can run the
 suite, it says why and links to **Settings > Models**.
 
+### The Golden queries suite
+
+Accepting a golden query in the Inbox also adds it as a case to the `golden-queries` suite
+("Golden queries"), which Satchel creates on first use. Untick **Also add as an eval case** to
+skip it (`add_eval_case: false` on the accept call). The case asks the question and checks with
+`sql_equivalent` that the agent's query returns the same rows as the golden query's SQL. A golden
+query is something agents are told to trust, so if a schema or context change breaks it you want
+a failing case, not a wrong answer weeks later. Add `golden-queries` to `publish.require_evals`
+to make that block publishing.
+
+The case is concrete: for a golden query with parameters, Satchel takes the newest question it
+saw and the SQL the agent actually ran, with real values. The case id comes from the item key
+(`queries/revenue-by-region.yaml` becomes `golden.revenue-by-region`), and accepting the same key
+again replaces that case. Metric queries (no SQL) get no case. Satchel leaves the suite alone
+when it is managed in git or already has 100 cases, and says so in the accept message.
+
 ## Running a suite
 
 - **UI** (curators and admins): **Evals** → Suites → **Run**, then pick a published release or a preview.

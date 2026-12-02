@@ -38,6 +38,9 @@ from satchel.api.schemas import (
     SuggestionSummary,
 )
 from satchel.curation.apply import ApplyError, apply_change
+from satchel.curation.golden_eval import SUITE_KEY as GOLDEN_SUITE
+from satchel.curation.golden_eval import SUITE_NAME as GOLDEN_SUITE_NAME
+from satchel.curation.golden_eval import add_golden_case
 from satchel.curation.jobs import queue_curation
 from satchel.curation.redact import view_obj, view_text
 from satchel.curation.run import run_curation
@@ -116,6 +119,12 @@ def _golden_params(s: Session, c: SuggestionChange) -> list[GoldenParamOut]:
             default=p.get("default"), allowed=list(p.get("allowed") or []),
             observed=seen.get(str(p["name"]), [])))
     return out
+
+
+def _suggestion_signals(s: Session, sug_id: uuid.UUID) -> list[Signal]:
+    return list(s.scalars(
+        select(Signal).join(SuggestionSignal, SuggestionSignal.signal_id == Signal.id)
+        .where(SuggestionSignal.suggestion_id == sug_id)))
 
 
 def _change_out(s: Session, c: SuggestionChange) -> SuggestionChangeOut:
@@ -324,12 +333,33 @@ def make_router(auth: Auth) -> APIRouter:
                 "suggestion": sug.id, "change": c.id, "op": c.op, "item": result.get("item_key"),
                 "seq": result.get("seq"), "manual": manual, "edited": req.body is not None,
             })
+            eval_case, eval_note = None, None
+            if c.op == "promote_golden_query" and not manual and req.add_eval_case:
+                added = add_golden_case(
+                    s, who.workspace_id, who.user_id, str(result.get("item_key") or ""),
+                    c.proposed_body if req.body is None else req.body,
+                    _suggestion_signals(s, sug.id),
+                )
+                eval_case, eval_note = added.case_id, added.note
+                if eval_case:
+                    c.result = {**result, "eval_case": eval_case}
+                if added.created:
+                    audit(s, who, "eval.suite.save", {
+                        "key": GOLDEN_SUITE, "version": added.suite_version,
+                        "case": added.case_id, "suggestion": sug.id, "change": c.id,
+                    })
             _auto_complete(s, who, sug)
             s.flush()
+            message = result.get("message")
+            if eval_case:
+                message = f"Added eval case {eval_case} to {GOLDEN_SUITE_NAME}."
+            elif eval_note:
+                message = f"No eval case added: {eval_note}."
             return ChangeDecision(
                 change=_change_out(s, c), suggestion=summary_of(s, sug),
                 item_key=result.get("item_key"), item_seq=result.get("seq"),
-                edit_in_git=manual, message=result.get("message"),
+                edit_in_git=manual, message=message, eval_case=eval_case,
+                eval_case_note=eval_note,
             )
 
     @r.post("/v1/suggestions/{suggestion_id}/changes/{change_id}/reject",

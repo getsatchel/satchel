@@ -52,6 +52,7 @@ from satchel.store.models import (
     ContextItem,
     ContextVersion,
     Feedback,
+    GoldenQueryUse,
     SessionTurn,
     Signal,
     Suggestion,
@@ -97,15 +98,15 @@ def connection_of(call: ToolCall) -> str | None:
 
 
 def golden_shapes(s: Session, workspace_id: uuid.UUID,
-                  dialect_of: dict[str, str | None]) -> set[str]:
-    """Shapes of the workspace's live golden queries."""
-    out: set[str] = set()
+                  dialect_of: dict[str, str | None]) -> dict[str, tuple[uuid.UUID, uuid.UUID]]:
+    """Shapes of the workspace's live golden queries → (item id, current version id)."""
+    out: dict[str, tuple[uuid.UUID, uuid.UUID]] = {}
     rows = s.execute(
-        select(ContextVersion.body)
+        select(ContextVersion.body, ContextItem.id, ContextVersion.id)
         .join(ContextItem, ContextItem.current_version_id == ContextVersion.id)
         .where(ContextItem.workspace_id == workspace_id, ContextItem.type == "golden_query",
                ContextItem.state != "deprecated"))
-    for (body,) in rows:
+    for body, item_id, version_id in rows:
         try:
             d = yaml.safe_load(body)
         except yaml.YAMLError:
@@ -118,8 +119,34 @@ def golden_shapes(s: Session, workspace_id: uuid.UUID,
         elif isinstance(d.get("metric_query"), dict):
             fp = fingerprint_metric_query(d["metric_query"])
         if fp is not None:
-            out.add(shape(fp))
+            out.setdefault(shape(fp), (item_id, version_id))
     return out
+
+
+def record_matches(s: Session, workspace_id: uuid.UUID, members: list[_Member],
+                   fps: dict[int, Fingerprint], covered: dict[str, tuple[uuid.UUID, uuid.UUID]],
+                   dialect_of: dict[str, str | None]) -> int:
+    """A run_sql / query_metrics answer with a golden query's shape is a use of it."""
+    if not covered:
+        return 0
+    ids = [m.call.id for m in members if m.call.fingerprint not in (None, NONE)]
+    done = set(s.scalars(select(GoldenQueryUse.tool_call_id)
+                         .where(GoldenQueryUse.tool_call_id.in_(ids)))) if ids else set()
+    added = 0
+    for m in members:
+        if m.call.id in done or m.call.fingerprint in (None, NONE):
+            continue
+        fp = fps.get(m.call.id) or fingerprint_call(m.call, dialect_of.get(connection_of(m.call)
+                                                                         or ""))
+        if fp is None or shape(fp) not in covered:
+            continue
+        item_id, version_id = covered[shape(fp)]
+        s.add(GoldenQueryUse(
+            workspace_id=workspace_id, item_id=item_id, version_id=version_id,
+            tool_call_id=m.call.id, user_id=m.user_id, via="match",
+            params={p.name: p.value for p in fp.params}, created_at=m.call.created_at))
+        added += 1
+    return added
 
 
 @dataclass
@@ -224,6 +251,7 @@ def detect_query_patterns(
     s.flush()
 
     covered = golden_shapes(s, workspace_id, dialect_of)
+    record_matches(s, workspace_id, members, fps, covered, dialect_of)
     dismissed = _dismissed(s, workspace_id, since)
     recorded: dict[str, set[int]] = defaultdict(set)
     for dedupe, tid in s.execute(

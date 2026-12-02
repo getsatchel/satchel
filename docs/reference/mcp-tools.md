@@ -46,6 +46,7 @@ agent instructions and the suggestion engine never drafts them.
 | `describe_metric` | One metric: expression, base filters, dimensions, grains. |
 | `query_metrics` | Run a governed metric query. Preferred over raw SQL. |
 | `run_sql` | One read-only `SELECT`/`WITH`, parsed with sqlglot, row-capped, timed out, read-only session. |
+| `run_golden_query` | Run a published golden query by key, with values for its `:name` parameters. The values are checked against the declared types and allowed values, then put into the SQL as literals; the query runs like `run_sql`. Each run counts as a use of that golden query. |
 | `get_result` | Page through a previous result by `result_id`. |
 
 ## Feedback loop
@@ -61,7 +62,7 @@ agent instructions and the suggestion engine never drafts them.
 
 If the client negotiated `io.modelcontextprotocol/ui`, `report_answer` shows its answer as a Satchel card,
 with Satchel's mark, colours and type so it looks like the web UI. That is the only card a question gets:
-`run_sql`, `query_metrics` and `get_result` show as the client's ordinary tool steps, and their results appear
+`run_sql`, `run_golden_query`, `query_metrics` and `get_result` show as the client's ordinary tool steps, and their results appear
 as tabs of the answer card. They still return `structuredContent`, which the card uses for **Load more rows**. Clients without the extension get the same
 answer as text. The widget's URI is `ui://satchel/result/<hash>`, versioned by its content: hosts cache a
 widget by URI, so a new build gets a new URI and hosts load it. Start a new chat after an upgrade, because an
@@ -77,7 +78,7 @@ open chat keeps the tool list it started with.
   question, empty and failed queries included; click one to open its tab), the context used and 👍/👎 for the
   shown result. The tool's text then tells the agent the user sees the card, so its reply adds only what the
   card does not say.
-- **Query results** (`run_sql`, `query_metrics`, `get_result`) have no card of their own. Pass a `title` (up to
+- **Query results** (`run_sql`, `run_golden_query`, `query_metrics`, `get_result`) have no card of their own. Pass a `title` (up to
   120 characters, for example "Signups by month, 2025"; it defaults to the metric or the question): it names the
   result's tab in the answer card. A result with no rows says "No rows matched this query" instead of an empty
   table. The text ends with a note telling the agent not to repeat the rows, because the user sees them in the

@@ -112,6 +112,15 @@ D_RUN_SQL = (
     "flag and a result_id for get_result. " + _CARD + "REQUIRED: session_id and question (the user's "
     "original question, verbatim)."
 )
+D_RUN_GOLDEN_QUERY = (
+    "Run a published golden query (a curator-verified answer) by its key, filling its "
+    "parameters. When search_context or get_context_pack returns a golden query that answers "
+    "the question, prefer this over writing SQL: pass params as {name: value} for each :name it "
+    "lists (dates as YYYY-MM-DD, lists as arrays); missing parameters use their defaults. "
+    "Values are checked against the declared types and allowed values. Returns the same result "
+    "as run_sql, with a result_id for get_result. " + _CARD + "REQUIRED: session_id, question "
+    "(the user's original question, verbatim) and key."
+)
 D_GET_RESULT = (
     "Fetch a page of a previous run_sql / query_metrics result by result_id (offset, limit). "
     "Use it when the preview was truncated or you need more rows. REQUIRED: session_id."

@@ -12,6 +12,71 @@ import { errMsg, fullTime, isYamlType, timeAgo } from "@/lib/format";
 import type { ItemDetail, VersionSummary } from "@/api/types";
 import { useRole } from "@/lib/role";
 
+const USAGE_DAYS = 30;
+
+/** Who ran a golden query lately, how often, and (for curators) with which values. */
+function GoldenUsage({ itemKey, curator }: { itemKey: string; curator: boolean }) {
+  const q = useQuery({ queryKey: ["golden-usage", itemKey, USAGE_DAYS], queryFn: () => endpoints.goldenUsageOf(itemKey, USAGE_DAYS) });
+  if (q.isPending) return null;
+  if (q.isError) return <ErrorBox error={q.error} />;
+  const u = q.data;
+  // Every day of the period, oldest first; days with no runs draw as a faint stub.
+  const byDay = new Map(u.per_day.map((d) => [d.day, d.calls]));
+  const today = new Date();
+  const days = Array.from({ length: u.days }, (_, i) => {
+    const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - (u.days - 1 - i)));
+    const day = d.toISOString().slice(0, 10);
+    return { day, calls: byDay.get(day) ?? 0 };
+  });
+  const max = Math.max(1, ...days.map((d) => d.calls));
+  const bar = 6;
+  const w = days.length * bar;
+  return (
+    <div className="mb-6">
+      <SectionHeading icon={ICONS.layers} title="Usage" />
+      <div className="card space-y-3 p-4 text-sm">
+        <p className="tabular-nums">
+          {u.users} {u.users === 1 ? "person" : "people"} · {u.calls} {u.calls === 1 ? "run" : "runs"} in the last {u.days} days
+          {" · "}
+          {u.last_used_at ? <span title={fullTime(u.last_used_at)}>last used {timeAgo(u.last_used_at)}</span> : "never used"}
+        </p>
+        {u.calls > 0 && (
+          <svg viewBox={`0 0 ${w} 24`} preserveAspectRatio="none" className="h-8 w-full max-w-md text-accent" role="img" aria-label={`Runs per day over the last ${u.days} days`}>
+            {days.map((d, i) => {
+              const h = d.calls > 0 ? Math.max(2, (d.calls / max) * 22) : 1;
+              return (
+                <rect key={d.day} x={i * bar + 0.5} y={24 - h} width={bar - 1} height={h} fill="currentColor" opacity={d.calls > 0 ? 1 : 0.25}>
+                  <title>{`${d.day}: ${d.calls} ${d.calls === 1 ? "run" : "runs"}`}</title>
+                </rect>
+              );
+            })}
+          </svg>
+        )}
+        {curator && u.top_values.length > 0 && (
+          <div>
+            <div className="label-caps mb-1.5">Values used most</div>
+            <ul className="space-y-1">
+              {u.top_values.map((t, i) => (
+                <li key={i} className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 font-mono text-xs [overflow-wrap:anywhere]">
+                    {Object.entries(t.values)
+                      .map(([k, v]) => `${k}=${typeof v === "string" ? v : JSON.stringify(v)}`)
+                      .join(", ") || "no values"}
+                  </span>
+                  <span className="shrink-0 tabular-nums text-muted">
+                    {t.calls} {t.calls === 1 ? "run" : "runs"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {u.failed > 0 && <p className="text-xs text-muted">{u.failed} failed {u.failed === 1 ? "run" : "runs"} (bad values or SQL errors)</p>}
+      </div>
+    </div>
+  );
+}
+
 export function ItemDetailPage() {
   const params = useParams();
   const key = decodeURIComponent(params["*"] ?? "");
@@ -154,6 +219,7 @@ function ItemView({ item }: { item: ItemDetail }) {
           {tab === "content" ? (
             <div className="grid items-start gap-x-4 gap-y-0 lg:grid-cols-[minmax(0,1fr)_280px]">
               <div className="min-w-0">
+              {item.type === "golden_query" && <GoldenUsage itemKey={item.key} curator={curator} />}
               <SectionHeading icon={ICONS.doc} title="Content" />
               <div className="card min-w-0 overflow-x-auto p-4 sm:p-5">
                 {item.body == null ? (

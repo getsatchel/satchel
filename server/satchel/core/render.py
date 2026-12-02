@@ -23,8 +23,12 @@ def render_golden_query(q: GoldenQuery) -> str:
         lines.append(f"Also asked as: {'; '.join(q.variants)}")
     if q.sql:
         lines.append(f"SQL:\n{q.sql.strip()}")
+    if q.sql:
+        lines.append("Run it with run_golden_query (this item's key"
+                     + (" and a value for each parameter)." if q.parameters else ")."))
     if q.parameters:
-        lines.append("Parameters (replace each :name with a literal of its type):")
+        lines.append("Parameters (run_golden_query params; when writing SQL yourself, replace "
+                     "each :name with a literal of its type):")
         for p in q.parameters:
             bits = [p.type + (" list" if p.list else "")]
             if p.allowed:

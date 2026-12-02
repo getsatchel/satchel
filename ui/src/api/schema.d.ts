@@ -371,6 +371,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/golden-queries/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Usage */
+        get: operations["list_usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/golden-queries/usage/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Item Usage */
+        get: operations["item_usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/hooks/sources/{source_id}": {
         parameters: {
             query?: never;
@@ -1426,6 +1460,12 @@ export interface components {
          * @description Optional edits made before accepting ("edit and accept").
          */
         AcceptChangeRequest: {
+            /**
+             * Add Eval Case
+             * @description Only for promote_golden_query (ignored otherwise): also add the query as a case in the 'golden-queries' eval suite.
+             * @default true
+             */
+            add_eval_case: boolean;
             /** Body */
             body?: string | null;
             /** Key */
@@ -1776,6 +1816,10 @@ export interface components {
             change: components["schemas"]["SuggestionChangeOut"];
             /** Edit In Git */
             edit_in_git: boolean;
+            /** Eval Case */
+            eval_case?: string | null;
+            /** Eval Case Note */
+            eval_case_note?: string | null;
             /** Item Key */
             item_key: string | null;
             /** Item Seq */
@@ -2191,6 +2235,16 @@ export interface components {
             /** Questions */
             questions: number;
         };
+        /** DayCount */
+        DayCount: {
+            /** Calls */
+            calls: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+        };
         /** DayValue */
         DayValue: {
             /**
@@ -2543,6 +2597,86 @@ export interface components {
             observed?: unknown[];
             /** Type */
             type: string;
+        };
+        /** GoldenUsageDetail */
+        GoldenUsageDetail: {
+            /**
+             * Calls
+             * @description Successful runs in the period.
+             */
+            calls: number;
+            /** Days */
+            days: number;
+            /**
+             * Failed
+             * @description run_golden_query calls that failed (bad values, SQL error).
+             */
+            failed: number;
+            /** Key */
+            key: string;
+            /**
+             * Last Used At
+             * @description Most recent successful use, any time.
+             */
+            last_used_at: string | null;
+            /** Per Day */
+            per_day: components["schemas"]["DayCount"][];
+            /** State */
+            state: string;
+            /**
+             * Top Values
+             * @description Curators only: the parameter values used most.
+             */
+            top_values?: components["schemas"]["ParamValues"][];
+            /**
+             * Users
+             * @description Distinct people in the period.
+             */
+            users: number;
+            /**
+             * Via Tool
+             * @description Of those, through run_golden_query.
+             */
+            via_tool: number;
+        };
+        /** GoldenUsageList */
+        GoldenUsageList: {
+            /** Days */
+            days: number;
+            /** Golden Queries */
+            golden_queries: components["schemas"]["GoldenUsageOut"][];
+        };
+        /** GoldenUsageOut */
+        GoldenUsageOut: {
+            /**
+             * Calls
+             * @description Successful runs in the period.
+             */
+            calls: number;
+            /**
+             * Failed
+             * @description run_golden_query calls that failed (bad values, SQL error).
+             */
+            failed: number;
+            /** Key */
+            key: string;
+            /**
+             * Last Used At
+             * @description Most recent successful use, any time.
+             */
+            last_used_at: string | null;
+            /** State */
+            state: string;
+            /**
+             * Users
+             * @description Distinct people in the period.
+             */
+            users: number;
+            /**
+             * Via Tool
+             * @description Of those, through run_golden_query.
+             */
+            via_tool: number;
         };
         /** GradeOut */
         GradeOut: {
@@ -3284,6 +3418,15 @@ export interface components {
             budget_tokens: number;
             /** Question */
             question: string;
+        };
+        /** ParamValues */
+        ParamValues: {
+            /** Calls */
+            calls: number;
+            /** Values */
+            values: {
+                [key: string]: unknown;
+            };
         };
         /** Performance */
         Performance: {
@@ -5769,6 +5912,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuiteDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_usage: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: {
+                authorization?: string | null;
+                "x-satchel-workspace"?: string | null;
+                "x-satchel-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoldenUsageList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    item_usage: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: {
+                authorization?: string | null;
+                "x-satchel-workspace"?: string | null;
+                "x-satchel-user"?: string | null;
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoldenUsageDetail"];
                 };
             };
             /** @description Validation Error */
