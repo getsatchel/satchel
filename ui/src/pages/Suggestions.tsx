@@ -37,7 +37,10 @@ const OP_LABEL: Record<string, string> = {
   update_asset_doc: "Update asset doc",
   endorse_asset: "Endorse asset",
   promote_golden_query: "Promote golden query",
+  promote_to_metric: "Propose a metric",
 };
+
+const FORMAT_LABEL: Record<string, string> = { dbt: "dbt", cube: "Cube" };
 
 const SIGNAL_KIND_LABEL: Record<string, string> = {
   query_pattern: "Common question",
@@ -45,6 +48,8 @@ const SIGNAL_KIND_LABEL: Record<string, string> = {
   gap_flagged: "Gap flagged",
   stale_reference: "Stale reference",
   user_doubt: "User correction",
+  metric_candidate: "Metric candidate",
+  metric_available: "Metric available",
 };
 
 export interface TriageHandlers {
@@ -252,6 +257,48 @@ export function SuggestionDetailPane(props: {
   );
 }
 
+/** The proposed dbt / Cube file: its path in the project, Copy and Download. */
+function MetricFile({ path, body, format }: { path: string; body: string; format: string }) {
+  const toast = useToast();
+  const name = path.split("/").pop() || "metric.yml";
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([body], { type: "application/yaml" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <section aria-label={`Proposed ${FORMAT_LABEL[format] ?? ""} file ${path}`}>
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 text-sm">
+          <span className="text-muted">Add to the {FORMAT_LABEL[format] ?? "source"} project as </span>
+          <span className="mono text-xs [overflow-wrap:anywhere]">{path}</span>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() =>
+              void navigator.clipboard.writeText(body).then(
+                () => toast("ok", "YAML copied"),
+                () => toast("err", "Copy failed: select the text and copy it"),
+              )
+            }
+          >
+            Copy
+          </button>
+          <button type="button" className="btn btn-sm" onClick={download}>
+            Download
+          </button>
+        </div>
+      </div>
+      <pre className="max-h-96 overflow-auto rounded-md border border-line bg-sunken p-3 font-mono text-xs leading-relaxed">{body}</pre>
+    </section>
+  );
+}
+
 function SingleChangeSuggestion(props: {
   s: SuggestionDetail;
   c: SuggestionChange;
@@ -274,7 +321,10 @@ function SingleChangeSuggestion(props: {
   const [ev, setEv] = useState<EditorValue>({ body: c.proposed_body, metaText: metaToText(c.proposed_meta) });
 
   const isNew = c.target_key === null;
-  const gitTarget = c.target_managed_by === "git";
+  const metric = c.op === "promote_to_metric";
+  const format = String(c.proposed_meta["format"] ?? "");
+  // A metric proposal goes to the dbt / Cube project, never to the golden query's own store.
+  const gitTarget = c.target_managed_by === "git" && !metric;
   const canEval = c.op === "promote_golden_query" && /^sql\s*:/m.test(c.proposed_body) && !gitTarget;
   const [addEval, setAddEval] = useState(true);
 
@@ -320,7 +370,7 @@ function SingleChangeSuggestion(props: {
       accept: () => {
         if (!accept.isPending) accept.mutate(false);
       },
-      edit: c.op === "deprecate_item" ? undefined : () => setEditing(true),
+      edit: c.op === "deprecate_item" || c.op === "promote_to_metric" ? undefined : () => setEditing(true),
       dismiss: onOpenDismiss,
     });
     return () => registerShortcuts({});
@@ -335,6 +385,13 @@ function SingleChangeSuggestion(props: {
             <span className="font-medium text-ink/80">{SOURCE_LABEL[s.source] ?? s.source}</span>
             <span>·</span>
             <span>{OP_LABEL[c.op] ?? c.op}</span>
+            {metric && FORMAT_LABEL[format] && <span className="badge">{FORMAT_LABEL[format]}</span>}
+            {metric && c.target_key && (
+              <>
+                <span>from</span>
+                <ItemLink itemKey={c.target_key} />
+              </>
+            )}
             {c.target_asset && (
               <>
                 <span>on</span>
@@ -361,11 +418,19 @@ function SingleChangeSuggestion(props: {
           <button type="button" className="btn btn-danger" onClick={onOpenDismiss}>
             Dismiss
           </button>
-          <button type="button" className="btn" disabled={c.op === "deprecate_item"} onClick={() => setEditing(true)}>
-            Edit
-          </button>
-          <button type="button" className="btn btn-primary" disabled={accept.isPending} onClick={() => accept.mutate(false)}>
-            {gitTarget ? "Accept (git)" : "Accept"}
+          {!metric && (
+            <button type="button" className="btn" disabled={c.op === "deprecate_item"} onClick={() => setEditing(true)}>
+              Edit
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={accept.isPending}
+            onClick={() => accept.mutate(false)}
+            title={metric ? `Records that you added the file to the ${FORMAT_LABEL[format] ?? "source"} project; Satchel never writes to it` : undefined}
+          >
+            {metric ? "Mark as added" : gitTarget ? "Accept (git)" : "Accept"}
           </button>
           <Dropdown
             label="More suggestion actions"
@@ -392,7 +457,9 @@ function SingleChangeSuggestion(props: {
           <ParametersTable params={c.parameters} />
         )}
 
-        {c.op === "deprecate_item" ? (
+        {metric ? (
+          <MetricFile path={String(c.proposed_meta["path"] ?? "metric.yml")} body={c.proposed_body} format={format} />
+        ) : c.op === "deprecate_item" ? (
           <div className="rounded-lg border border-line bg-sunken/40 p-4 text-sm text-muted">
             <div className="mb-1 flex items-center gap-2 font-medium text-ink">
               <span>Deprecate</span>
@@ -504,7 +571,9 @@ function ChangeBlock({ suggestionId, c, open }: { suggestionId: string; c: Sugge
   const [key, setKey] = useState(keyStart);
   const [ev, setEv] = useState<EditorValue>({ body: c.proposed_body, metaText: metaToText(c.proposed_meta) });
   const isNew = c.target_key === null;
-  const gitTarget = c.target_managed_by === "git";
+  const metric = c.op === "promote_to_metric";
+  const format = String(c.proposed_meta["format"] ?? "");
+  const gitTarget = c.target_managed_by === "git" && !metric;
   const pending = c.status === "pending" && open;
   const canEval = c.op === "promote_golden_query" && /^sql\s*:/m.test(c.proposed_body) && !gitTarget;
   const [addEval, setAddEval] = useState(true);
@@ -550,6 +619,8 @@ function ChangeBlock({ suggestionId, c, open }: { suggestionId: string; c: Sugge
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-sm">
           <span className="font-medium text-ink">{OP_LABEL[c.op] ?? c.op}</span>
+          {metric && FORMAT_LABEL[format] && <span className="badge">{FORMAT_LABEL[format]}</span>}
+          {metric && <span className="text-xs text-muted">from</span>}
           {c.item_type && <TypeBadge type={c.item_type} />}
           {c.target_key ? <ItemLink itemKey={c.target_key} /> : <span className="mono text-xs">{c.proposed_key}</span>}
           {c.target_asset && <span className="text-xs text-muted">on {c.target_asset}</span>}
@@ -570,11 +641,13 @@ function ChangeBlock({ suggestionId, c, open }: { suggestionId: string; c: Sugge
             <button type="button" className="btn btn-sm btn-danger" onClick={() => setRejecting(true)}>
               Reject
             </button>
-            <button type="button" className="btn btn-sm" disabled={c.op === "deprecate_item"} onClick={() => setEditing(true)}>
-              Edit
-            </button>
+            {!metric && (
+              <button type="button" className="btn btn-sm" disabled={c.op === "deprecate_item"} onClick={() => setEditing(true)}>
+                Edit
+              </button>
+            )}
             <button type="button" className="btn btn-sm btn-primary" disabled={accept.isPending} onClick={() => accept.mutate(false)}>
-              {gitTarget ? "Accept (git)" : "Accept"}
+              {metric ? "Mark as added" : gitTarget ? "Accept (git)" : "Accept"}
             </button>
           </div>
         )}
@@ -592,7 +665,9 @@ function ChangeBlock({ suggestionId, c, open }: { suggestionId: string; c: Sugge
           This item is managed in git. Accepting records the decision; apply the edit in the context repository.
         </Notice>
       )}
-      {c.op === "deprecate_item" ? (
+      {metric ? (
+        <MetricFile path={String(c.proposed_meta["path"] ?? "metric.yml")} body={c.proposed_body} format={format} />
+      ) : c.op === "deprecate_item" ? (
         <p className="text-sm text-muted">Accepting flags the item as deprecated; it leaves the live context when a release without it is published.</p>
       ) : (
         <DiffView
@@ -630,7 +705,7 @@ function ChangeBlock({ suggestionId, c, open }: { suggestionId: string; c: Sugge
       {manual && (
         <>
           <Notice>{String(c.result["message"] ?? "Edit this in git.")}</Notice>
-          {typeof c.result["proposed_body"] === "string" && <Pre>{c.result["proposed_body"]}</Pre>}
+          {!metric && typeof c.result["proposed_body"] === "string" && <Pre>{c.result["proposed_body"]}</Pre>}
         </>
       )}
       {c.status === "rejected" && typeof c.result["reason"] === "string" && (

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, select, text, update
+from sqlalchemy import Engine, func, select, text, update
 
 from satchel.api.app import create_app
 from satchel.evals.jobs import KIND as EVAL_RUN
@@ -101,7 +101,9 @@ def expire(engine: Engine, job_id: int) -> None:
 
 def make_due(engine: Engine, job_id: int) -> None:
     with admin_session(engine=engine) as s:
-        s.execute(update(Job).where(Job.id == job_id).values(run_after=datetime.now(UTC)))
+        # The database's clock: claim compares run_after with now(), and the test process's clock
+        # can run a millisecond ahead of it.
+        s.execute(update(Job).where(Job.id == job_id).values(run_after=func.now()))
 
 
 def test_runs_a_job_and_dedupes_unfinished_ones(app_engine: Engine, ws: uuid.UUID) -> None:

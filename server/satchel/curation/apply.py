@@ -84,6 +84,18 @@ def apply_change(
     prov = {"source": "suggestion", "ref": str(sug.id), "change": str(change.id),
             "rationale": change.rationale}
 
+    if change.op == "promote_to_metric":
+        # The metric belongs to the dbt or Cube project: Satchel never writes there. Accepting
+        # records the decision and returns the file for the curator to add.
+        where = new_meta.get("path") or "the project"
+        return {
+            "manual": True, "path": new_meta.get("path"), "format": new_meta.get("format"),
+            "message": f"Add {where} to the {new_meta.get('source') or 'source'} project "
+                       "through its normal review. After the next sync, Satchel proposes "
+                       "rewriting the golden query to use the metric.",
+            "proposed_body": new_body, "proposed_meta": new_meta,
+        }
+
     if change.target_item_id is not None:
         target = s.get(ContextItem, change.target_item_id)
         if target is None:

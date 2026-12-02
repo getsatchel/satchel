@@ -2183,6 +2183,16 @@ export interface components {
             /** Llm */
             llm: string;
             /**
+             * Metric Candidates
+             * @default 0
+             */
+            metric_candidates: number;
+            /**
+             * Metric Rewrites
+             * @default 0
+             */
+            metric_rewrites: number;
+            /**
              * Query Patterns
              * @default 0
              */

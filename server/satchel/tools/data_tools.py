@@ -3,7 +3,6 @@ describe_metric. Only offered when the workspace has at least one connection."""
 
 from __future__ import annotations
 
-import json
 import re
 import uuid
 from datetime import UTC, datetime
@@ -13,7 +12,7 @@ from urllib.parse import quote
 import pyarrow as pa
 import sqlglot
 import yaml
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 from sqlalchemy import select
 
 from satchel import limits
@@ -28,7 +27,7 @@ from satchel.data.connectors import SqlTimeout
 from satchel.data.facts import Facts, choose_chart
 from satchel.data.facts import compute as compute_facts
 from satchel.data.gateway import GatewayResult, GuardrailError, run_guarded
-from satchel.data.golden_params import ParamError, bind
+from satchel.data.golden_params import ParamError, bind, bind_metric_query
 from satchel.data.results import column_kind, json_cell, markdown_table, read_page, store_result
 from satchel.data.semantic import (
     OPERATORS,
@@ -568,9 +567,9 @@ def run_golden_query(c: Call) -> str:
                             "to find golden queries; their keys start with the tag [ctx:...].")
     item, ver = found
     q = GoldenQuery.model_validate(yaml.safe_load(ver.body))
-    if not q.sql:
-        raise ToolUserError(f"{a.key} is a metric query; run it with query_metrics: "
-                            f"{json.dumps(q.metric_query)}")
+    if q.metric_query:
+        return _run_golden_metric(c, a, item, ver, q)
+    assert q.sql
     conn = _conn(c, q.connection)
     try:
         sql, values = bind(q.sql, q.parameters, a.params, sqlglot_dialect(conn.kind))
@@ -586,6 +585,35 @@ def run_golden_query(c: Call) -> str:
     c.s.flush()
     c.result_meta.update(golden_key=a.key, sql=sql, params=use.params)
     out = _run_sql_text(c, sql, conn, a.title or q.question, tool="run_golden_query")
+    use.ok = True
+    return out
+
+
+def _run_golden_metric(c: Call, a: RunGoldenQueryArgs, item: ContextItem, ver: ContextVersion,
+                       q: GoldenQuery) -> str:
+    """A golden query defined as a metric query: bind its parameters into the filters and run
+    it like query_metrics."""
+    assert c.session is not None and q.metric_query is not None
+    try:
+        mq, values = bind_metric_query(q.metric_query, q.parameters, a.params)
+        args = QueryMetricsArgs.model_validate({
+            **mq, "session_id": a.session_id, "question": a.question,
+            "title": a.title or q.question, "connection": q.connection})
+    except ParamError as e:
+        raise ToolUserError(f"{a.key}: {e}") from None
+    except ValidationError as e:
+        raise ToolUserError(f"{a.key}: the golden query's metric_query is invalid: "
+                            f"{e.errors()[0]['msg']}") from None
+    tcid = c.ensure_tool_call()
+    _log_served(c, [(ver.id, None)])
+    use = GoldenQueryUse(
+        workspace_id=c.ctx.principal.workspace_id, item_id=item.id, version_id=ver.id,
+        tool_call_id=tcid, user_id=c.ctx.principal.user_id, via="tool",
+        params={} if c.session.sensitive else values, ok=False)
+    c.s.add(use)
+    c.s.flush()
+    c.result_meta.update(golden_key=a.key, params=use.params)
+    out = _run_metric_query(c, args, tool="run_golden_query")
     use.ok = True
     return out
 
@@ -662,7 +690,10 @@ def describe_metric_tool(c: Call) -> dict[str, Any]:
 
 
 def query_metrics(c: Call) -> str:
-    a: QueryMetricsArgs = c.args
+    return _run_metric_query(c, c.args)
+
+
+def _run_metric_query(c: Call, a: QueryMetricsArgs, tool: str = "query_metrics") -> str:
     assert c.session is not None
     mdl, _ = _semantic(c)
     conn = _conn(c, a.connection)
@@ -689,7 +720,7 @@ def query_metrics(c: Call) -> str:
               "filters": q.get("filters", []), "order_by": q.get("orderBy", []),
               "limit": q.get("limit")}
     extra = f"cube_query: {q}\nsemantic_sql: {compiled.semantic_sql}\n"
-    return _finish(c, "query_metrics", row, gr, conn, compiled.sql, a.title,
+    return _finish(c, tool, row, gr, conn, compiled.sql, a.title,
                    _metric_formats(mdl, a.metrics), metric, extra)
 
 

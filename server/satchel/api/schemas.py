@@ -816,6 +816,8 @@ class CurateRunOut(BaseModel):
     hygiene_notes: list[str]
     golden_candidates: int
     query_patterns: int = 0
+    metric_candidates: int = 0  # golden queries proposed as dbt / Cube metrics
+    metric_rewrites: int = 0  # golden queries an existing metric computes
     signals_considered: int
     clusters_found: int
     below_threshold: int

@@ -109,3 +109,40 @@ def bind(sql: str, declared: list[GoldenParam], given: dict[str, Any],
         else:
             node.replace(_literal(v))
     return tree.sql(dialect=dialect), values
+
+
+# --- metric queries ---------------------------------------------------------------------------
+
+_METRIC_PLACEHOLDER = re.compile(r"^:([a-z_][a-z0-9_]*)$")
+
+
+def metric_placeholders(metric_query: dict[str, Any]) -> list[str]:
+    """Parameter names a metric query uses: filter values written as ``":name"``."""
+    out: list[str] = []
+    for f in metric_query.get("filters") or []:
+        if not isinstance(f, dict):
+            continue
+        v = f.get("value")
+        m = _METRIC_PLACEHOLDER.match(v) if isinstance(v, str) else None
+        if m and m.group(1) not in out:
+            out.append(m.group(1))
+    return out
+
+
+def bind_metric_query(metric_query: dict[str, Any], declared: list[GoldenParam],
+                      given: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """(the metric query with every ``":name"`` filter value replaced, the values used)."""
+    values = resolve(declared, given)
+    filters: list[Any] = []
+    for f in metric_query.get("filters") or []:
+        if isinstance(f, dict) and isinstance(f.get("value"), str) \
+                and (m := _METRIC_PLACEHOLDER.match(f["value"])):
+            name = m.group(1)
+            if name not in values:
+                raise ParamError(f"the metric query uses :{name}, which is not declared")
+            f = {**f, "value": values[name]}
+        filters.append(f)
+    out = dict(metric_query)
+    if filters:
+        out["filters"] = filters
+    return out, values

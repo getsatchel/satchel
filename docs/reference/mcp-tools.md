@@ -46,7 +46,7 @@ agent instructions and the suggestion engine never drafts them.
 | `describe_metric` | One metric: expression, base filters, dimensions, grains. |
 | `query_metrics` | Run a governed metric query. Preferred over raw SQL. |
 | `run_sql` | One read-only `SELECT`/`WITH`, parsed with sqlglot, row-capped, timed out, read-only session. |
-| `run_golden_query` | Run a published golden query by key, with values for its `:name` parameters. The values are checked against the declared types and allowed values, then put into the SQL as literals; the query runs like `run_sql`. Each run counts as a use of that golden query. |
+| `run_golden_query` | Run a published golden query by key, with values for its `:name` parameters. The values are checked against the declared types and allowed values, then put into the SQL as literals; the query runs like `run_sql`. A golden query defined as a `metric_query` runs like `query_metrics`, with its `":name"` filter values filled in. Each run counts as a use of that golden query. |
 | `get_result` | Page through a previous result by `result_id`. |
 
 ## Feedback loop

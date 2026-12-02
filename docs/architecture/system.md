@@ -34,7 +34,7 @@ flowchart LR
     Items["core.item_types<br/>validate_item"]:::built
     Retrieval["retrieval<br/>hybrid search · RRF · priors · context packs"]:::built
     Signals["signals<br/>agent signals + implicit SQL extractors (sync, after run_sql)"]:::built
-    Curation["curation<br/>release builder shared by import + publish · draft chunking/embedding · evidence redaction (M3a)<br/>M4: gap detector (greedy cosine clustering + thresholds) · hygiene (stale · dead · duplicate · contradiction · golden_eval_failing: a golden query whose case failed the latest golden-queries run, also ranked as stale) · golden-query candidates (per question: session_turn) · query patterns (tool_call.fingerprint: SQL shape with filter literals lifted to typed :params; ≥3 users, ≥5 questions, ≥2 value sets → query_pattern signals → one golden suggestion with a parameterised promote_golden_query; run_sql / query_metrics answers with a golden query's shape → golden_query_use via match) · accepting a golden query adds a sql_equivalent case to the ui-managed eval suite golden-queries (default on) · suggestion drafting (evidence limited to the signals' questions) · apply (accept → draft)"]:::built
+    Curation["curation<br/>release builder shared by import + publish · draft chunking/embedding · evidence redaction (M3a)<br/>M4: gap detector (greedy cosine clustering + thresholds) · hygiene (stale · dead · duplicate · contradiction · golden_eval_failing: a golden query whose case failed the latest golden-queries run, also ranked as stale) · golden-query candidates (per question: session_turn) · query patterns (tool_call.fingerprint: SQL shape with filter literals lifted to typed :params; ≥3 users, ≥5 questions, ≥2 value sets → query_pattern signals → one golden suggestion with a parameterised promote_golden_query; run_sql / query_metrics answers with a golden query's shape → golden_query_use via match) · accepting a golden query adds a sql_equivalent case to the ui-managed eval suite golden-queries (default on) · metric graduation (golden query used by ≥10 people in 90 days, eval case passing ≥30 days, SQL = one aggregation over one table: an existing metric computes it → metric_available → update_item rewriting it to a parameterised metric_query; else the connection's dbt / Cube source → metric_candidate → promote_to_metric with a dbt semantic model + metric or a Cube cube as YAML, copied or downloaded by the curator, never written to the project) · suggestion drafting (evidence limited to the signals' questions) · apply (accept → draft)"]:::built
     Evals["evals (M5)<br/>suite YAML + limits · reference harness (tool-use loop, in-process invoke_tool pinned to a release, step cap) · graders: numeric_value, sql_equivalent, context_used (no LLM), judge_final_answer, judge_session · runner (4 cases at once, attempts, warn_only) · compare · publish gate (publish.require_evals) · schedule (suite schedule.interval_hours, run by the worker)"]:::built
     Sync["sync<br/>git import/export · wren/cube/ossie interop<br/>(git import built; sources: in satchel.config.yaml synced after files)"]:::wip
     Sources["sources (M7a)<br/>registry (entry-point group satchel.sources, built-ins + external) · apply.py: IR → asset_doc / semantic_model / golden_query / glossary_term, content-hash versions, field ownership (source block vs overlay), overlay_out_of_sync + endorsement_candidate signals, publish auto|preview + eval gate, held overlay drafts<br/>built-in adapters: dbt (manifest v10–v12, semantic_manifest → Wren MDL, catalog types, saved queries) · cube (M7b: YAML cubes/views → asset docs + one Wren MDL, optional /meta file or --meta-url, the only adapter that declares network) · sqlmesh (M7b: static MODEL/@model reader, audits → facts, lineage, no sqlmesh import)<br/>file inputs from a git repository (satchel.sources.git: https only, host pinned and checked, shallow sparse blob-filtered clone, no hooks/submodules/symlinks, commit recorded in the sync report), s3:// / gs://, uploads or (CLI) server paths<br/>dbt_build: dbt + git + dbt_project_dir → dbt deps + dbt parse (/opt/dbt/bin/dbt or SATCHEL_DBT_BIN; separate process, env from scratch, HOME/TMPDIR temp, in-memory DuckDB profile, timeout + setrlimit, project paths/packages checked; manifest + semantic_manifest fed to the dbt adapter, dbt version in the sync report)<br/>precedence (M7b): one primary asset_doc per table, sources[].priority lower wins, hand-written wins ties; sync report lists overlaps; overlapping semantic models served from the best only"]:::built
@@ -48,7 +48,7 @@ flowchart LR
 
   subgraph DataPlane["Data plane (optional)"]
     Conn["Connectors<br/>DuckDB · Postgres · BigQuery · Snowflake built<br/>crawl → asset rows + draft docs"]:::built
-    Gateway["SQL gateway<br/>sqlglot read-only guardrails · row cap · timeout (per-workspace limits) · read-only session<br/>run_golden_query: a published golden query's :params checked (type, list, allowed) and put into the sqlglot tree as literals, then the same gateway; each run → golden_query_use (via tool)"]:::built
+    Gateway["SQL gateway<br/>sqlglot read-only guardrails · row cap · timeout (per-workspace limits) · read-only session<br/>run_golden_query: a published golden query's :params checked (type, list, allowed) and put into the sqlglot tree as literals, then the same gateway; a metric_query golden query: its :name filter values filled, then the query_metrics path; each run → golden_query_use (via tool)"]:::built
     Wren["wren-core-py (pinned)<br/>cube_query_to_sql → transform_sql → sqlglot dialect"]:::built
     Cache["Result cache<br/>Parquet in SATCHEL_RESULT_DIR (local dir, gs:// or s3://) + query_result table · ranged reads"]:::built
   end
@@ -145,7 +145,7 @@ sequenceDiagram
   M->>DB: tool_call + query_result + implicit signals (sql_error, retry_storm, undocumented_asset, unendorsed_used, metric_divergence)
   A->>M: report_answer / flag_context_gap / record_user_feedback
   M->>DB: signals + feedback
-  W->>DB: nightly (satchel worker / curate run): embed signals → hygiene signals → golden candidates per question (session_turn) → query patterns (fingerprint → query_pattern signals) → cluster → suggestion rows (+ LLM-drafted changes from the signals' questions, validated)
+  W->>DB: nightly (satchel worker / curate run): embed signals → hygiene signals → golden candidates per question (session_turn) → query patterns (fingerprint → query_pattern signals) → metric candidates (metric_candidate / metric_available signals) → cluster → suggestion rows (+ LLM-drafted changes from the signals' questions, validated)
   C->>DB: review inbox: GET /v1/suggestions (+ /v1/proposals); accept / edit-and-accept (draft) / reject per change; dismiss with reason (fed back into prompts)
   C->>DB: POST /v1/previews (published + drafts), test via /v1/previews/{id}/search
   C->>E: run evals on preview release
@@ -358,7 +358,7 @@ erDiagram
   }
   suggestion_change {
     uuid id PK
-    text op "create_item | update_item | deprecate_item | endorse_asset | update_asset_doc | promote_golden_query"
+    text op "create_item | update_item | deprecate_item | endorse_asset | update_asset_doc | promote_golden_query | promote_to_metric"
     text item_type
     text proposed_key "new item"
     uuid target_item_id FK
@@ -366,7 +366,7 @@ erDiagram
     text proposed_body "full body, not a patch"
     jsonb proposed_meta
     text status "pending | accepted | rejected | applied"
-    jsonb result "item_key, seq or manual (git)"
+    jsonb result "item_key, seq or manual (git; promote_to_metric: the YAML for the dbt / Cube project)"
   }
   suggestion_signal {
     uuid suggestion_id PK
