@@ -137,6 +137,45 @@ class GoldenEvalStatus:
     finished_at: Any
 
 
+def golden_pass_since(s: Session, workspace_id: uuid.UUID) -> dict[str, Any]:
+    """Item key → when its case started passing without a break: the finish time of the oldest
+    run in the unbroken run of passes that ends with the latest completed run of the
+    ``golden-queries`` suite. A case missing from a run breaks the streak."""
+    from sqlalchemy import select
+
+    from satchel.store.models import ContextItem, EvalCaseResult, EvalRun, EvalSuite
+
+    runs = list(s.execute(
+        select(EvalRun.id, EvalRun.finished_at)
+        .join(EvalSuite, EvalSuite.id == EvalRun.suite_id)
+        .where(EvalRun.workspace_id == workspace_id, EvalSuite.key == SUITE_KEY,
+               EvalRun.status == "completed", EvalRun.finished_at.is_not(None))
+        .order_by(EvalRun.finished_at.desc()).limit(200)))
+    if not runs:
+        return {}
+    passed: dict[uuid.UUID, set[str]] = {r.id: set() for r in runs}
+    for run_id, case_key, outcome in s.execute(
+        select(EvalCaseResult.run_id, EvalCaseResult.case_key, EvalCaseResult.outcome)
+        .where(EvalCaseResult.run_id.in_(list(passed)))
+    ):
+        if outcome == "pass":
+            passed[run_id].add(case_key)
+    keys = s.scalars(select(ContextItem.key).where(
+        ContextItem.workspace_id == workspace_id, ContextItem.type == "golden_query",
+        ContextItem.state != "deprecated"))
+    out: dict[str, Any] = {}
+    for key in keys:
+        case = case_id_for(key)
+        since = None
+        for r in runs:  # newest first
+            if case not in passed[r.id]:
+                break
+            since = r.finished_at
+        if since is not None:
+            out[key] = since
+    return out
+
+
 def golden_eval_status(s: Session, workspace_id: uuid.UUID) -> dict[str, GoldenEvalStatus]:
     """Item key → its case's result in the latest completed run of the ``golden-queries`` suite.
 

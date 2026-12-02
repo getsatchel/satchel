@@ -71,9 +71,11 @@ MAX_CHANGES = 6
 MAX_PROMPT_CHARS = 90_000
 OPS = ("create_item", "update_item", "deprecate_item", "update_asset_doc", "endorse_asset",
        "promote_golden_query")
+# Drafted deterministically only, never proposed by the model.
+METRIC_OPS = ("promote_to_metric",)
 # Lower sorts first: the preference order of design §7.2.
 _RANK = {"update_item": 0, "deprecate_item": 1, "update_asset_doc": 2, "endorse_asset": 2,
-         "promote_golden_query": 3, "create_item": 4}
+         "promote_golden_query": 3, "promote_to_metric": 3, "create_item": 4}
 _NEW_RANK = {"glossary_term": 3, "golden_query": 3, "caveat": 3, "asset_doc": 2,
              "endorsement": 2, "guide": 5}
 
@@ -757,6 +759,11 @@ def draft_suggestion(
         .limit(200)
     ))
 
+    metric_sig = next((x for x in sigs if x.kind in ("metric_candidate", "metric_available")),
+                      None)
+    if sug.source == "golden" and metric_sig is not None:
+        return _draft_metric(s, sug, metric_sig, now)
+
     if sug.source == "golden":
         change, why = golden_change(s, sug, sigs)
         if change is None:
@@ -822,6 +829,31 @@ def draft_suggestion(
     _store(s, sug, changes, model=chat.model_id, note=note, now=now)
     return DraftResult(suggestion_id, "drafted", min(len(changes), MAX_CHANGES), len(reasons),
                        note or "", reasons)
+
+
+def _draft_metric(s: Session, sug: Suggestion, sig: Signal, now: datetime) -> DraftResult:
+    from satchel.curation.metrics import metric_change, rewrite_change
+
+    p = sig.payload
+    key, users = str(p.get("item") or ""), int(p.get("users") or 0)
+    if sig.kind == "metric_candidate":
+        change, why = metric_change(s, sug, sig)
+        title = f"Propose a metric: {p.get('question') or key}"
+        summary = (f"{key} was used by {users} people and its eval case keeps passing. Its SQL "
+                   "is one aggregation over one table, so it can be defined once as a metric in "
+                   f"{p.get('source')} ({p.get('source_kind')}).")
+    else:
+        change, why = rewrite_change(s, sug, sig)
+        title = f"Use the metric {p.get('metric')}: {p.get('question') or key}"
+        summary = (f"The published metric {p.get('metric')} computes what {key} computes. "
+                   "Rewriting the golden query to ask the metric keeps the two in step.")
+    sug.title = truncate(title, 140)
+    sug.summary = summary
+    if change is None:
+        _store(s, sug, [], model=None, note=why, now=now)
+        return DraftResult(sug.id, "drafted", 0, 1, why, [why])
+    _store(s, sug, [change], model=None, note=None, now=now)
+    return DraftResult(sug.id, "drafted", 1)
 
 
 def undrafted(

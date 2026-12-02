@@ -71,8 +71,14 @@ class GoldenQuery(_Strict):
         names = [p.name for p in self.parameters]
         if len(set(names)) != len(names):
             raise ValueError("parameter names must be unique")
-        if self.parameters and not self.sql:
-            raise ValueError("parameters need sql (metric queries take none yet)")
+        if self.metric_query:
+            from satchel.data.golden_params import metric_placeholders
+
+            used = metric_placeholders(self.metric_query)
+            if missing := [n for n in used if n not in names]:
+                raise ValueError(f"metric_query uses undeclared parameters: {', '.join(missing)}")
+            if unused := [n for n in names if n not in used]:
+                raise ValueError(f"parameters not used in metric_query: {', '.join(unused)}")
         if self.sql:
             from satchel.curation.fingerprint import placeholders
 

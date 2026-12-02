@@ -90,6 +90,56 @@ Every `:name` in the SQL must be declared, and every declared parameter used; Po
 `::date` are not parameters. Agents get the parameters with the query in search results and context
 packs, and replace each `:name` with a value of its type.
 
+A golden query defined as a `metric_query` takes parameters the same way: a filter value written as
+`":name"` is filled in when `run_golden_query` runs it.
+
+```yaml
+question: Revenue by month for a period
+metric_query:
+  metrics: [revenue]
+  dimensions: ["order_date:month"]
+  filters:
+    - {dimension: order_date, operator: gte, value: ":start"}
+    - {dimension: order_date, operator: lt, value: ":end"}
+parameters:
+  - {name: start, type: date}
+  - {name: end, type: date}
+```
+
+### From golden query to metric
+
+A golden query that many people rely on, and that keeps giving the right answer, should be a metric
+in the semantic layer: defined once, in the dbt or Cube project that owns the data. Each curation
+run checks every published golden query with SQL. Satchel acts when all of these are true:
+
+- at least 10 people ran it in the last 90 days (`metric_min_users`, `metric_window_days`);
+- its case in the "Golden queries" eval suite has passed in every run for at least 30 days
+  (`metric_eval_days`);
+- its SQL is one `SUM`, `COUNT`, `COUNT(DISTINCT)`, `AVG`, `MIN` or `MAX` over one table, grouped
+  by columns or `DATE_TRUNC` of a column. Joins, subqueries, CTEs, window functions and `HAVING`
+  are not supported yet.
+
+Then one of two suggestions appears in the Inbox:
+
+- **Propose a metric.** No published metric computes the query, and the connection has a dbt or
+  Cube source that describes its table. The suggestion carries a file to add to that project: for
+  dbt, a semantic model over the table's model and a simple metric; for Cube, a cube with one
+  measure. Conditions without a parameter (`status <> 'returned'`) become part of the measure, the
+  `GROUP BY` columns and parameter filters become dimensions, and conditions relative to today
+  (`order_date >= current_date - 90`) are left out, because they say which period was asked about.
+  **Copy** or **Download** the file and send it through the project's normal review. **Mark as
+  added** records the decision; Satchel never writes to the project.
+- **Use the metric.** A published metric already computes the same number: same table, same
+  aggregation, same filters, with the query's grouping columns and parameter filters available as
+  dimensions. The suggestion rewrites the golden query to a `metric_query` with the same
+  parameters. This is also what follows a proposed metric: the next source sync brings it in, and
+  the next curation run proposes the rewrite. The SQL stays in the item's version history, and the
+  query's eval case still compares results with it, so a difference between the old SQL and the
+  metric shows up as a failing eval.
+
+Each golden query version is suggested once: a dismissed suggestion comes back only after the
+query changes.
+
 ## Roles
 
 Every member has one role. Each role can do everything the roles before it can.

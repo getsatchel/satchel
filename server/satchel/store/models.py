@@ -677,7 +677,7 @@ class SuggestionChange(Base):
     __table_args__ = (
         CheckConstraint(
             "op in ('create_item','update_item','deprecate_item','endorse_asset',"
-            "'update_asset_doc','promote_golden_query')",
+            "'update_asset_doc','promote_golden_query','promote_to_metric')",
             name="suggestion_change_op_ck",
         ),
         CheckConstraint(

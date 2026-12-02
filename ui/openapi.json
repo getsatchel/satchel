@@ -1935,6 +1935,16 @@
             "title": "Llm",
             "type": "string"
           },
+          "metric_candidates": {
+            "default": 0,
+            "title": "Metric Candidates",
+            "type": "integer"
+          },
+          "metric_rewrites": {
+            "default": 0,
+            "title": "Metric Rewrites",
+            "type": "integer"
+          },
           "query_patterns": {
             "default": 0,
             "title": "Query Patterns",

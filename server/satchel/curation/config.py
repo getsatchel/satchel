@@ -35,6 +35,11 @@ class CurationConfig(BaseModel):
     # Mean cosine similarity of a pattern's questions to their centroid, so one generic query
     # shape (a lookup by id) does not join unrelated questions.
     pattern_question_similarity: float = Field(default=0.6, ge=0.0, le=1.0)
+    # Metric graduation (satchel.curation.metrics): a golden query used by this many people in
+    # the window, whose eval case has passed for this many days, is proposed as a metric.
+    metric_min_users: int = Field(default=10, ge=1)
+    metric_window_days: int = Field(default=90, ge=1, le=365)
+    metric_eval_days: int = Field(default=30, ge=0, le=365)
     # Hygiene.
     dead_item_days: int = Field(default=60, ge=1)
     duplicate_similarity: float = Field(default=0.95, ge=0.0, le=1.0)
