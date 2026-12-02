@@ -89,7 +89,7 @@ export function ConnectSteps() {
           </Steps>
         </div>
       )}
-      <a className="btn-pill" href={docsUrl("integrations/claude")} target="_blank" rel="noreferrer">
+      <a className="btn btn-sm" href={docsUrl("integrations/claude")} target="_blank" rel="noreferrer">
         Setup guide
         <Icon d={ICONS.external} size={12} strokeWidth={2.2} />
       </a>

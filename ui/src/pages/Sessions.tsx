@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { endpoints } from "@/api/endpoints";
-import { EmptyState, ErrorBox, Feedback, FilterSelect, ICONS, Loading, PageHeader, PillButton, SectionHeading, Segmented, StatusDot, TableCard, type Tone } from "@/components/ui";
+import { EmptyState, ErrorBox, Feedback, FilterSelect, ICONS, Loading, PageHeader, SectionHeading, Segmented, StatusDot, TableCard, type Tone } from "@/components/ui";
 import { pageIcon } from "@/components/nav";
 import { fullTime, timeAgo } from "@/lib/format";
 import { useRole } from "@/lib/role";
@@ -168,10 +168,8 @@ function SessionList() {
             ]}
           />
         )}
-        <div className="grid w-full min-w-0 grid-cols-2 items-center gap-2 sm:flex sm:w-auto sm:flex-wrap">
-          <FilterSelect label="Client" value={client} onChange={(v) => set("client", v)} options={clients} />
-          <FilterSelect label="Status" value={status} onChange={(v) => set("status", v)} options={statuses} />
-        </div>
+        <FilterSelect label="Client" value={client} onChange={(v) => set("client", v)} options={clients} />
+        <FilterSelect label="Status" value={status} onChange={(v) => set("status", v)} options={statuses} />
       </div>
       {q.isPending && <Loading />}
       {q.isError && <ErrorBox error={q.error} />}
@@ -180,7 +178,11 @@ function SessionList() {
           title={mine ? "You haven't asked anything yet." : "No sessions yet."}
           muted="Connect an agent and ask it a data question."
           icon={pageIcon("/sessions")}
-          action={<PillButton to="/dashboard">How to connect</PillButton>}
+          action={
+            <Link to="/dashboard" className="btn">
+              How to connect
+            </Link>
+          }
         >
           Each question asked from Claude or any other MCP client shows up here.
         </EmptyState>

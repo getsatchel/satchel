@@ -5,7 +5,7 @@ import { endpoints } from "@/api/endpoints";
 import type { SessionDetail, ToolCall, Turn } from "@/api/types";
 import { CodeEditor, Pre } from "@/components/Code";
 import { useToast } from "@/components/Toast";
-import { Chevron, Crumb, ErrorBox, Icon, ICONS, ItemLink, ListRow, Loading, Notice, PageHeader, PillButton, SectionHeading, StatusDot } from "@/components/ui";
+import { Chevron, Crumb, ErrorBox, Icon, ICONS, ItemLink, ListRow, Loading, Notice, PageHeader, SectionHeading, StatusDot } from "@/components/ui";
 import { errMsg, fullTime, ms, pretty, timeAgo } from "@/lib/format";
 
 export function SessionInspector() {
@@ -203,7 +203,7 @@ function TurnList({ turns, current, onSelect }: { turns: Turn[]; current: Turn; 
   return (
     <nav aria-label="Questions in this conversation">
       <SectionHeading icon={ICONS.layers} title="Questions" count={turns.length} />
-      <ol className="card max-h-[22rem] divide-y divide-line overflow-y-auto">
+      <ol className="max-h-[22rem] space-y-1 overflow-y-auto rounded-xl border border-line bg-rail/50 p-1.5">
         {turns.map((t) => (
           <ListRow key={t.id} active={t.id === current.id} onClick={() => onSelect(t)}>
             <span className="flex gap-2.5">
@@ -463,9 +463,9 @@ function Call({
               </table>
               {c.served.length > 6 && (
                 <div className="mt-2 flex justify-center">
-                  <PillButton onClick={() => setAll(!all)} chevron={false}>
+                  <button type="button" className="btn btn-sm" onClick={() => setAll(!all)}>
                     {all ? "Show fewer" : `Show all ${c.served.length}`}
-                  </PillButton>
+                  </button>
                 </div>
               )}
             </div>

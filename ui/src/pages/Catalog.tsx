@@ -201,7 +201,7 @@ export function Catalog() {
               backLabel="All assets"
               list={
                 <div className="card overflow-hidden">
-                  <div className="label-caps flex items-center gap-3 border-b border-line bg-sunken/40 px-3 py-2">
+                  <div className="flex items-center gap-3 border-b border-line bg-sunken/50 px-3 py-2 text-xs font-medium text-muted">
                     <span className="flex-1">Name</span>
                     <span className="hidden w-32 sm:block">Type</span>
                     <span className="w-12 text-right sm:w-36">
@@ -372,10 +372,11 @@ function AssetRow(props: {
   return (
     <div role="treeitem" aria-expanded={hasKids ? open : undefined} aria-selected={isSel}>
       <div
-        className={`group relative flex h-10 items-center gap-3 pr-3 sm:h-8 ${isSel ? "bg-accent-soft/70" : "hover:bg-sunken/70"}`}
-        style={{ paddingLeft: 8 + Math.min(depth, 6) * 12 }}
+        className={`group mx-1 flex h-10 items-center gap-3 rounded-md pr-2.5 transition-colors sm:h-8 ${
+          isSel ? "bg-sunken font-medium text-ink" : "hover:bg-sunken/60"
+        }`}
+        style={{ paddingLeft: 6 + Math.min(depth, 6) * 12 }}
       >
-        {isSel && <span className="absolute inset-y-0 left-0 w-0.5 bg-accent" aria-hidden />}
         <span className="flex min-w-0 flex-1 items-center gap-1.5 self-stretch">
           {hasKids ? (
             <button

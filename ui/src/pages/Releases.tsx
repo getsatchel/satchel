@@ -77,7 +77,7 @@ function ReleaseHistory() {
                     {r.created_by ? (r.created_by === me.data?.user_id ? "you" : `user ${r.created_by.slice(0, 8)}`) : "system"} · {r.item_count} items
                   </div>
                 </div>
-                <button className="btn btn-pill" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
+                <button className="btn btn-sm" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
                   <Chevron open={open === r.id} />
                   Items changed
                 </button>

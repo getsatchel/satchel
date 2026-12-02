@@ -10,6 +10,7 @@ export default {
       colors: {
         backdrop: c("backdrop"),
         bg: c("bg"),
+        rail: c("rail"),
         surface: c("surface"),
         sunken: c("sunken"),
         line: c("line"),
@@ -42,6 +43,7 @@ export default {
         "2xl": ["22px", "28px"],
       },
       boxShadow: {
+        xs: "0 1px 2px rgb(var(--shadow) / 0.05)",
         panel: "0 1px 2px rgb(0 0 0 / 0.04), 0 12px 40px -12px rgb(var(--shadow) / 0.18)",
         pop: "0 4px 12px -2px rgb(var(--shadow) / 0.12), 0 16px 40px -8px rgb(var(--shadow) / 0.2)",
       },

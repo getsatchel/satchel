@@ -25,9 +25,11 @@ export function UnifiedDiff({ text, empty = "No textual change." }: { text: stri
 }
 
 export function DiffStat({ add, del }: { add: number; del: number }) {
+  if (add === 0 && del === 0) return <span className="mono text-xs tabular-nums text-muted">0</span>;
   return (
-    <span className="mono text-xs tabular-nums">
-      <span className="text-good">+{add}</span> <span className="text-bad">-{del}</span>
+    <span className="inline-flex items-center gap-1.5 mono text-xs tabular-nums">
+      {add > 0 && <span className="text-good">+{add}</span>}
+      {del > 0 && <span className="text-bad">-{del}</span>}
     </span>
   );
 }

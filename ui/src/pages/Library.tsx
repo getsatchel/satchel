@@ -59,17 +59,15 @@ export function Library() {
           )
         }
       />
-      <div className="mb-3 flex flex-wrap items-center gap-2" role="search">
+      <div className="mb-4 flex flex-wrap items-center gap-2" role="search">
         <SearchInput placeholder="Search key and body" label="Search items" value={text} onChange={setText} />
-        <div className="grid w-full grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-2 sm:flex sm:w-auto sm:flex-wrap">
-          <FilterSelect label="Type" value={f.type} onChange={(v) => set("type", v)} options={Object.keys(ITEM_TYPE_LABEL)} />
-          <FilterSelect label="State" value={f.state} onChange={(v) => set("state", v)} options={STATES} />
-          <FilterSelect label="Scope" value={f.scope} onChange={(v) => set("scope", v)} options={SCOPES} />
-          <FilterSelect label="Managed by" value={f.managed_by} onChange={(v) => set("managed_by", v)} options={["ui", "git", "source"]} />
-        </div>
+        <FilterSelect label="Type" value={f.type} onChange={(v) => set("type", v)} options={Object.keys(ITEM_TYPE_LABEL)} />
+        <FilterSelect label="State" value={f.state} onChange={(v) => set("state", v)} options={STATES} />
+        <FilterSelect label="Scope" value={f.scope} onChange={(v) => set("scope", v)} options={SCOPES} />
+        <FilterSelect label="Managed by" value={f.managed_by} onChange={(v) => set("managed_by", v)} options={["ui", "git", "source"]} />
         {filtered && (
           <button
-            className="btn btn-ghost btn-sm"
+            className="btn btn-ghost text-xs text-muted"
             onClick={() => {
               setText("");
               setSp({}, { replace: true });

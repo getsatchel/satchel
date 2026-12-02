@@ -241,7 +241,7 @@ function ChangeRow(props: {
   const tone: Tone = c.kind === "create" ? "good" : c.kind === "deprecate" ? "bad" : "warn";
   return (
     <li>
-      <div className={`flex items-start gap-3 py-2.5 pl-8 pr-4 sm:pl-10 sm:pr-5 ${props.checked ? "bg-accent-soft/70 shadow-[inset_2px_0_0_rgb(var(--accent))]" : "hover:bg-sunken/70"}`}>
+      <div className={`flex items-start gap-3 py-2.5 pl-8 pr-4 transition-colors sm:pl-10 sm:pr-5 ${props.checked ? "bg-accent-soft/45" : "hover:bg-sunken/70"}`}>
         <input className="mt-1.5" type="checkbox" aria-label={`Select ${c.key}`} checked={props.checked} onChange={props.onCheck} />
         <button className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-left" onClick={props.onExpand} aria-expanded={props.expanded}>
           <Chevron open={props.expanded} />

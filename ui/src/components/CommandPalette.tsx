@@ -184,7 +184,7 @@ function Palette({ onClose }: { onClose: () => void }) {
                   onMouseMove={() => setActive(i)}
                   onClick={() => choose(c)}
                   className={`mx-1.5 flex h-10 cursor-pointer items-center gap-3 rounded-md px-2.5 text-sm ${
-                    i === active ? "bg-sunken text-ink shadow-[inset_2px_0_0_rgb(var(--accent))]" : "text-ink/85"
+                    i === active ? "bg-sunken font-medium text-ink" : "text-ink/85"
                   }`}
                 >
                   <Icon d={c.icon} size={16} className="text-muted" />
@@ -223,7 +223,7 @@ export function HeaderActions() {
       <Dropdown
         label="New"
         items={items}
-        menuClassName="btn btn-primary font-mono text-2xs uppercase tracking-[0.08em]"
+        menuClassName="btn btn-primary"
         trigger={
           <>
             New

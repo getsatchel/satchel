@@ -95,7 +95,9 @@ export function ListRow({ active, onClick, children }: { active: boolean; onClic
       <button
         onClick={onClick}
         aria-current={active}
-        className={`block w-full px-3 py-2.5 text-left ${active ? "bg-accent-soft/70 shadow-[inset_2px_0_0_rgb(var(--accent))]" : "hover:bg-sunken/70"}`}
+        className={`block w-full rounded-lg px-3 py-2.5 text-left transition-colors ${
+          active ? "bg-surface text-ink shadow-xs ring-1 ring-line" : "hover:bg-sunken/80"
+        }`}
       >
         {children}
       </button>
@@ -134,19 +136,22 @@ export function KeyLines({ itemKey }: { itemKey: string }) {
 
 export function FilterSelect(props: { label: string; value: string; onChange: (v: string) => void; options: string[] }) {
   return (
-    <select
-      className={`input min-w-0 w-full sm:w-auto ${props.value ? "border-accent/60 bg-accent-soft/40" : "text-muted"}`}
-      aria-label={props.label}
-      value={props.value}
-      onChange={(e) => props.onChange(e.target.value)}
-    >
-      <option value="">{props.label}: all</option>
-      {props.options.map((o) => (
-        <option key={o} value={o}>
-          {props.label}: {o}
-        </option>
-      ))}
-    </select>
+    <Dropdown
+      label={props.label}
+      align="left"
+      menuClassName={`btn px-2.5 text-xs ${props.value ? "border-accent/50 bg-accent-soft/50 text-ink" : ""}`}
+      items={[
+        { label: "All", selected: !props.value, onSelect: () => props.onChange("") },
+        ...props.options.map((o) => ({ label: o, selected: props.value === o, onSelect: () => props.onChange(o) })),
+      ]}
+      trigger={
+        <>
+          <span className="text-muted">{props.label}:</span>
+          <span>{props.value || "All"}</span>
+          <Icon d={ICONS.down} size={13} className="text-muted" />
+        </>
+      }
+    />
   );
 }
 
@@ -154,15 +159,21 @@ export function FilterSelect(props: { label: string; value: string; onChange: (v
 export function PageHeader(props: { title: string; sub?: ReactNode; actions?: ReactNode }) {
   const openPalette = useCommandPalette();
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-start justify-between gap-4 sm:mb-7">
       <div className="min-w-0">
-        <h1 className="break-words text-[22px] font-light leading-tight tracking-[-0.03em] sm:text-[26px]">{props.title}</h1>
+        <h1 className="break-words text-xl font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-2xl">{props.title}</h1>
         {props.sub && <div className="mt-1 max-w-3xl text-sm text-muted">{props.sub}</div>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="btn btn-ghost hidden gap-1 font-mono text-xs sm:inline-flex" onClick={openPalette} aria-label="Open command palette" aria-keyshortcuts="Meta+K Control+K">
-          <Icon d={ICONS.command} size={14} />
-          {MOD_KEY === "⌘" ? "cmd+k" : "ctrl+k"}
+        <button
+          type="button"
+          className="btn btn-ghost hidden gap-1 px-2 font-mono text-xs text-muted sm:inline-flex"
+          onClick={openPalette}
+          aria-label="Open command palette"
+          aria-keyshortcuts="Meta+K Control+K"
+        >
+          <Icon d={ICONS.command} size={13} />
+          {MOD_KEY === "⌘" ? "⌘K" : "Ctrl+K"}
         </button>
         {props.actions}
       </div>
@@ -522,7 +533,7 @@ export function Segmented<T extends string | number>(props: {
   label: string;
 }) {
   return (
-    <div role="group" aria-label={props.label} className="inline-flex max-w-full overflow-x-auto rounded-md border border-line bg-surface p-0.5">
+    <div role="group" aria-label={props.label} className="inline-flex h-9 max-w-full items-center overflow-x-auto rounded-md border border-line bg-sunken/80 p-0.5 sm:h-8">
       {props.options.map((o) => (
         <button
           key={String(o.id)}
@@ -531,8 +542,8 @@ export function Segmented<T extends string | number>(props: {
           disabled={Boolean(o.disabled)}
           title={o.disabled ?? undefined}
           onClick={() => props.onChange(o.id)}
-          className={`h-9 shrink-0 whitespace-nowrap rounded px-2.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50 sm:h-7 ${
-            props.value === o.id ? "bg-primary text-primary-ink" : "text-muted hover:text-ink"
+          className={`inline-flex h-full shrink-0 items-center whitespace-nowrap rounded-[5px] px-2.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+            props.value === o.id ? "bg-surface text-ink shadow-xs ring-1 ring-line/80" : "text-muted hover:text-ink"
           }`}
         >
           {o.label}
@@ -582,6 +593,7 @@ export const ICONS = {
   bolt: "M13 2 4 14h7l-1 8 9-12h-7z",
   git: "M6 3v12m0 0a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm12-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 0c0 4-6 3-12 6",
   doc: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
 };
 
 export function Icon({ d, size = 15, className = "", strokeWidth = 1.7 }: { d: string; size?: number; className?: string; strokeWidth?: number }) {
@@ -596,42 +608,40 @@ export function Chevron({ open }: { open: boolean }) {
   return <Icon d={ICONS.chevron} size={12} strokeWidth={2.4} className={`text-muted transition-transform ${open ? "rotate-90" : ""}`} />;
 }
 
-/** A health signal: coloured dot plus a caps mono state word. Use for states, not for flags. */
+/** A health signal: coloured dot plus a sentence-case state word. Use for states, not for flags. */
 export function StatusDot({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap font-mono text-2xs font-medium uppercase tracking-[0.06em] ${TEXT[tone]}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium ${TEXT[tone]}`}>
       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT[tone]}`} aria-hidden />
       {children}
     </span>
   );
 }
 
-/** Caps mono label (Geist Mono, 11px, uppercase, tracked). */
+/** Sub-label (sentence-case muted sans). */
 export function Label({ children, className = "", as: As = "span" }: { children: ReactNode; className?: string; as?: "span" | "div" | "h2" | "h3" | "dt" }) {
   return <As className={`label-caps ${className}`}>{children}</As>;
 }
 
-/** Section heading: optional icon, caps label and count, a hairline rule filling the row, then actions. */
+/** Section heading: clean sentence-case title, optional quiet tabular count, and right-aligned actions. */
 export function SectionHeading(props: { title: ReactNode; count?: number; actions?: ReactNode; id?: string; icon?: string }) {
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-      <h2 id={props.id} className="label-caps flex min-w-0 items-center gap-2">
-        {props.icon && <Icon d={props.icon} size={14} className="text-muted" />}
+    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
+      <h2 id={props.id} className="flex min-w-0 items-baseline gap-2 text-base font-semibold text-ink">
         <span className="min-w-0">{props.title}</span>
-        {props.count != null && <span className="tabular-nums text-muted">{props.count}</span>}
+        {props.count != null && <span className="font-mono text-xs font-normal tabular-nums text-muted">{props.count}</span>}
       </h2>
-      <span className="h-px min-w-6 flex-1 bg-line" aria-hidden />
       {props.actions && <div className="flex flex-wrap items-center gap-2">{props.actions}</div>}
     </div>
   );
 }
 
-/** "● SENDING · 2h ago": a state dot, caps state word and a muted timestamp. */
+/** "● Live · 2h ago": a state dot, sentence-case state word and a muted timestamp. */
 export function StatusLine({ tone, state, time, title }: { tone: Tone; state: ReactNode; time?: ReactNode; title?: string }) {
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap" title={title}>
-      <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[tone]}`} aria-hidden />
-      <span className="font-mono text-2xs font-semibold uppercase tracking-[0.08em] text-ink">{state}</span>
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT[tone]}`} aria-hidden />
+      <span className="text-xs font-medium text-ink">{state}</span>
       {time != null && (
         <>
           <span className="text-muted/60" aria-hidden>
@@ -730,25 +740,33 @@ export function StatGrid({ cols = 4, children }: { cols?: 2 | 3 | 4; children: R
   return <div className={`grid grid-cols-2 gap-px bg-line ${c}`}>{children}</div>;
 }
 
-/** One cell in a StatGrid: glyph, caps label, optional info tooltip, big value and a muted secondary value. */
+/** One cell in a StatGrid: label, quiet semantic dot when non-neutral, optional info tooltip, tabular value and secondary line. */
 export function StatCell(props: { label: string; value: ReactNode; secondary?: ReactNode; tone?: Tone; glyph?: Glyph; info?: string; to?: string }) {
+  const showDot = props.tone === "good" || props.tone === "warn" || props.tone === "bad" || props.tone === "accent";
   const body = (
     <>
-      <div className="flex min-w-0 items-center gap-2">
-        <StatGlyph tone={props.tone ?? "muted"} shape={props.glyph} />
-        <span className="label-caps min-w-0 font-semibold leading-tight text-ink/80 [overflow-wrap:anywhere]">{props.label}</span>
+      <div className="flex min-w-0 items-center gap-1.5">
+        {showDot && props.tone && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT[props.tone]}`} aria-hidden />}
+        <span className="min-w-0 text-xs font-medium text-muted [overflow-wrap:anywhere]">{props.label}</span>
         {props.info && (
-          <span className="ml-auto">
+          <span className="ml-auto" onClick={(e) => e.preventDefault()}>
             <InfoTip text={props.info} label={`About ${props.label}`} />
           </span>
         )}
       </div>
-      <div className="mt-2 flex min-w-0 flex-wrap items-baseline gap-x-2">
-        <span className="text-lg font-semibold tabular-nums tracking-tight">{props.value}</span>
-        {props.secondary != null && <span className="min-w-0 truncate font-mono text-xs tabular-nums text-muted">{props.secondary}</span>}
+      <div className="mt-1.5 flex min-w-0 flex-wrap items-baseline gap-x-2">
+        <span className="text-xl font-semibold tabular-nums tracking-tight text-ink">{props.value}</span>
+        {props.secondary != null && <span className="min-w-0 truncate text-xs tabular-nums text-muted">{props.secondary}</span>}
       </div>
     </>
   );
+  if (props.to) {
+    return (
+      <Link to={props.to} className="group block min-w-0 bg-surface px-4 py-3.5 transition-colors hover:bg-sunken/50 sm:px-5">
+        {body}
+      </Link>
+    );
+  }
   return <div className="min-w-0 bg-surface px-4 py-3.5 sm:px-5">{body}</div>;
 }
 
@@ -762,15 +780,16 @@ export function CardHeader({ children, actions }: { children: ReactNode; actions
   );
 }
 
-/** Centred footer for pill buttons at the bottom of a card. */
+/** Footer for action buttons at the bottom of a card. */
 export function CardFooter({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap justify-center gap-2 border-t border-line px-4 py-3">{children}</div>;
+  return <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3 sm:px-5">{children}</div>;
 }
 
 export interface MenuItem {
   label: string;
   icon?: string;
   hint?: ReactNode;
+  selected?: boolean;
   to?: string;
   href?: string;
   onSelect?: () => void;
@@ -866,11 +885,14 @@ export function Dropdown(props: {
               role="menuitem"
               disabled={it.disabled}
               onClick={() => choose(it)}
-              className="flex h-10 w-full items-center gap-2.5 px-3 text-left text-sm text-ink hover:bg-sunken focus:bg-sunken focus:outline-none disabled:opacity-50 sm:h-9"
+              className={`flex h-10 w-full items-center gap-2.5 px-3 text-left text-sm hover:bg-sunken focus:bg-sunken focus:outline-none disabled:opacity-50 sm:h-9 ${
+                it.selected ? "font-medium text-ink" : "text-ink"
+              }`}
             >
               {it.icon && <Icon d={it.icon} size={15} className="text-muted" />}
               <span className="min-w-0 flex-1 truncate">{it.label}</span>
               {it.hint && <span className="text-xs text-muted">{it.hint}</span>}
+              {it.selected && <Icon d={ICONS.check} size={13} className="shrink-0 text-accent" />}
             </button>
           ))}
         </div>
@@ -910,7 +932,7 @@ export function DescList({ rows, labelWidth = "7rem" }: { rows: [string, ReactNo
 export function PanelSection({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
     <div className="border-t border-line px-4 py-3 first:border-t-0">
-      <h3 className="label-caps mb-2">{title}</h3>
+      <h3 className="mb-2 text-xs font-semibold text-ink">{title}</h3>
       {children}
     </div>
   );
@@ -943,7 +965,7 @@ export function Meter({ value, label, tone = "accent" }: { value: number; label:
 export function Stat(props: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
     <div className="card px-4 py-3">
-      <div className="label-caps">{props.label}</div>
+      <div className="text-xs font-medium text-muted">{props.label}</div>
       <div className="mt-0.5 text-xl font-semibold tabular-nums">{props.value}</div>
       {props.sub && <div className="text-xs text-muted">{props.sub}</div>}
     </div>

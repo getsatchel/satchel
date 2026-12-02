@@ -26,12 +26,12 @@ import { fullTime, ms, timeAgo } from "@/lib/format";
 import { useTheme } from "@/lib/theme";
 
 // Thumbs up and down use the good and bad tones (DESIGN.md), not series colours.
-const TONES = { light: { up: "#1c7446", down: "#be3226" }, dark: { up: "#6ac48a", down: "#f08070" } };
+const TONES = { light: { up: "#157347", down: "#c02b23" }, dark: { up: "#6ac48a", down: "#f08070" } };
 
 // Series colours: cobalt (the accent) first, then hues spaced around it at similar weight.
 export const PALETTE = {
-  light: ["#2f45e8", "#1f8a8a", "#b7791f", "#7a4fd0", "#5b6472", "#c2417a"],
-  dark: ["#8796ff", "#5cc4c4", "#e0a84e", "#b394f2", "#9aa3b0", "#f07aa8"],
+  light: ["#2b4ae0", "#1f8a8a", "#b7791f", "#7a4fd0", "#5b6472", "#c2417a"],
+  dark: ["#8698ff", "#5cc4c4", "#e0a84e", "#b394f2", "#9aa3b0", "#f07aa8"],
 };
 
 type Tab = "overview" | "quality" | "adoption" | "grounding" | "performance" | "adherence";
@@ -83,7 +83,7 @@ export function Observability() {
         sub="Who asks agents about your data, how good and how grounded the answers are, and whether agents follow Satchel's workflow."
       />
       <Tabs tabs={TABS} value={tab} onChange={(t) => set("tab", t === "overview" ? null : t)} />
-      <div className="mb-6 mt-6">
+      <div className="mb-5 mt-3">
         <Segmented
           label="Time range"
           value={days}
