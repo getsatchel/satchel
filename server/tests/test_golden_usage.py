@@ -7,7 +7,6 @@ import json
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
 
 import pytest
 import yaml
@@ -25,7 +24,8 @@ from satchel.mcp.auth import create_token, verify_token
 from satchel.retrieval.search import usage_boost
 from satchel.settings import Settings
 from satchel.store.db import admin_session
-from satchel.store.models import AppUser, GoldenQueryUse, ToolCall
+from satchel.store.models import AppUser, ContextItem, GoldenQueryUse, ToolCall
+from satchel.store.models import Session as SessionRow
 from satchel.sync import import_context
 from tests.helpers import build_jaffle_db, copy_example, unique_slug
 from tests.test_curation import EMB
@@ -184,22 +184,19 @@ def test_used_golden_query_ranks_higher(env: Env) -> None:
 
     before = score()
     with admin_session(engine=env.engine) as s:
-        row = s.scalars(select(GoldenQueryUse).where(
-            GoldenQueryUse.workspace_id == env.workspace_id)).first()
-        assert row is not None
-        for _ in range(4):  # more distinct people
+        item_id = s.scalars(select(ContextItem.id).where(
+            ContextItem.workspace_id == env.workspace_id, ContextItem.key == KEY)).one()
+        for _ in range(4):  # distinct people running it
             uid = uuid.uuid4()
             s.add(AppUser(id=uid, workspace_id=env.workspace_id, role="analyst"))
             s.flush()
-            s.add(GoldenQueryUse(workspace_id=env.workspace_id, item_id=row.item_id,
-                                 tool_call_id=_call(s, row.tool_call_id), user_id=uid,
-                                 via="tool", params={}))
+            sid = uuid.uuid4()
+            s.add(SessionRow(id=sid, workspace_id=env.workspace_id, user_id=uid,
+                             client="test", question="q"))
+            s.flush()
+            tc = ToolCall(session_id=sid, tool="run_golden_query", args={})
+            s.add(tc)
+            s.flush()
+            s.add(GoldenQueryUse(workspace_id=env.workspace_id, item_id=item_id,
+                                 tool_call_id=tc.id, user_id=uid, via="tool", params={}))
     assert score() > before
-
-
-def _call(s: Any, like: int) -> int:
-    src = s.get(ToolCall, like)
-    tc = ToolCall(session_id=src.session_id, tool="run_golden_query", args={})
-    s.add(tc)
-    s.flush()
-    return int(tc.id)
