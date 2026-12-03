@@ -1047,6 +1047,29 @@ def test_golden_pins_to_the_call_a_person_thumbed_up(ws: Ws) -> None:
         assert sig.source == "human" and sig.payload["rated_by"] == "human"
 
 
+def test_golden_prefers_the_metric_query_the_answer_reports(ws: Ws) -> None:
+    """With no rated call (an agent-relayed 👍), the metric query behind metrics_used wins over
+    a supporting breakdown that ran after it."""
+    sid = ws.session("analyst", "Revenue for March 2025?")
+    mq = {"metrics": ["revenue"], "dimensions": ["order_date:month"]}
+    with admin_session(engine=ws.engine) as s:
+        s.add_all([
+            ToolCall(session_id=sid, tool="query_metrics", args={**mq, "question": "q"},
+                     result_meta={"connection": "warehouse"}),
+            ToolCall(session_id=sid, tool="run_sql",
+                     args={"sql": "select status, count(*) from analytics.orders group by 1",
+                           "question": "q"}, result_meta={"connection": "warehouse"}),
+            ToolCall(session_id=sid, tool="report_answer",
+                     args={"confidence": "high", "metrics_used": ["revenue"]}),
+        ])
+        s.flush()
+        s.add(Feedback(session_id=sid, user_id=ws.users["analyst"], rating=1, source="agent"))
+    rep = run_curation(ws.id, engine=ws.engine, embedder=EMB, use_llm=False)
+    assert rep is not None and rep.golden_candidates == 1
+    (c,) = _changes(ws)
+    assert "metric_query" in c.proposed_body and "group by" not in c.proposed_body
+
+
 def test_a_human_thumbs_down_blocks_golden_promotion(ws: Ws) -> None:
     sid = _good_session(ws)
     with admin_session(engine=ws.engine) as s:
@@ -1123,3 +1146,34 @@ def test_the_worker_pass_queues_curation_and_once_runs_it(ws: Ws,
         assert j.kind == "curation.run" and j.status == "done" and j.payload["use_llm"] is False
     with pytest.raises(LookupError):
         worker.queue_curations(workspace="no-such-workspace", engine=ws.engine)
+
+
+def test_cli_sets_and_resets_any_curation_setting(
+    ws: Ws, app_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from typer.testing import CliRunner
+
+    from satchel.cli.main import app as cli
+    from satchel.store import db as dbmod
+
+    monkeypatch.setattr(dbmod, "get_engine", lambda: app_engine)
+    worker = dbmod.admin_engine_for(app_engine)
+    monkeypatch.setattr(dbmod, "get_admin_engine", lambda: worker)
+    run = CliRunner().invoke
+    base = ["workspace", "curation", "-w", ws.slug]
+
+    res = run(cli, [*base, "--set", "pattern_min_users=1", "--set", "metric_eval_days=0",
+                    "--min-users", "4"])
+    assert res.exit_code == 0, res.output
+    assert json.loads(res.output)["pattern_min_users"] == 1
+    with admin_session(engine=app_engine) as s:
+        stored = s.get(Workspace, ws.id).settings["curation"]  # type: ignore[union-attr]
+    assert stored == {"min_users": 4, "pattern_min_users": 1, "metric_eval_days": 0}
+
+    assert run(cli, [*base, "--set", "nope=1"]).exit_code == 1
+    assert run(cli, [*base, "--set", "pattern_min_users=0"]).exit_code == 1  # below the minimum
+
+    res = run(cli, [*base, "--reset", "pattern_min_users"])
+    assert res.exit_code == 0 and json.loads(res.output)["pattern_min_users"] == 3
+    with admin_session(engine=app_engine) as s:
+        assert "pattern_min_users" not in s.get(Workspace, ws.id).settings["curation"]  # type: ignore[union-attr]

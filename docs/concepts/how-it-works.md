@@ -15,7 +15,7 @@ CI uses the REST API. What each person can do depends on their [role](#roles).
 | **Source** | An upstream tool (dbt, Cube, SQLMesh, a git repo) synced into context. Fields are owned by the source or by a hand-written overlay. |
 | **Connection** | A warehouse (PostgreSQL, DuckDB, BigQuery, Snowflake) that agents query with governed, read-only SQL, and that Satchel crawls into the **Catalog**. Sources then describe what its tables mean. |
 | **Session** | One conversation with an agent: its tool calls, answers and feedback. A session holds one or more **questions** (turns), because agents often keep a session for follow-ups. Inspect them under **Sessions**; curators also get **Observability** (quality, adoption, grounding, performance and workflow adherence; see [Observability](observability.md)). |
-| **Signal** | Something that says context was lacking: a flagged gap, a user correction, a SQL error, metric divergence. |
+| **Signal** | Something that says context was lacking: a flagged gap, a user correction, a SQL error, metric divergence, an answer reported with low confidence (or medium confidence with caveats). A high-confidence answer's caveats are notes for the reader, not a signal, unless they say a definition or context was missing. |
 | **Suggestion** | A proposed change drafted from signals and hygiene checks. Reviewed in the **Inbox**. Two suggestions that propose exactly the same change are merged into the older one, which keeps the evidence of both. |
 | **Eval suite** | Questions with graders, run against a release to gate publishing. |
 
@@ -139,6 +139,10 @@ Then one of two suggestions appears in the Inbox:
 
 Each golden query version is suggested once: a dismissed suggestion comes back only after the
 query changes.
+
+To try either flow on a test deployment with few users, lower the thresholds:
+`satchel workspace curation -w main --set pattern_min_users=1 --set metric_min_users=1 --set metric_eval_days=0`,
+and put them back with `--reset`.
 
 ## Roles
 
