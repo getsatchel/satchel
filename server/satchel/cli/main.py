@@ -625,28 +625,53 @@ def workspace_curation(
     instructions: Annotated[
         str | None, typer.Option(help="Free-text guidance given to the drafting model")
     ] = None,
+    set_: Annotated[
+        list[str] | None,
+        typer.Option("--set", help="Any setting as key=value, repeatable "
+                     "(e.g. --set pattern_min_users=1 --set metric_eval_days=0)"),
+    ] = None,
+    reset: Annotated[
+        list[str] | None,
+        typer.Option("--reset", help="Return a setting to its default, repeatable"),
+    ] = None,
 ) -> None:
     """Show or set the workspace's curation settings (thresholds, instructions)."""
     from satchel.curation.config import CurationConfig
     from satchel.store.db import admin_session
     from satchel.store.models import Workspace
 
-    updates = {k: v for k, v in {
+    fields = CurationConfig.model_fields
+    updates: dict[str, object] = {k: v for k, v in {
         "min_users": min_users, "min_sessions": min_sessions, "min_signals": min_signals,
         "similarity": similarity, "instructions": instructions}.items() if v is not None}
+    for pair in set_ or []:
+        key, sep, raw = pair.partition("=")
+        key = key.strip()
+        if not sep or key not in fields:
+            typer.echo(f"--set takes key=value with a key from: {', '.join(fields)}", err=True)
+            raise typer.Exit(1)
+        updates[key] = raw.strip()  # validated (and converted) by CurationConfig below
+    for key in reset or []:
+        if key not in fields:
+            typer.echo(f"--reset takes a key from: {', '.join(fields)}", err=True)
+            raise typer.Exit(1)
     with admin_session() as s:
         ws = s.scalars(select(Workspace).where(Workspace.slug == workspace)).first()
         if ws is None:
             typer.echo(f"unknown workspace: {workspace}", err=True)
             raise typer.Exit(1)
         cur = dict((ws.settings or {}).get("curation", {}))
-        if updates:
+        if updates or reset:
             cur.update(updates)
+            for key in reset or []:
+                cur.pop(key, None)
             try:
-                CurationConfig.model_validate(cur)  # reject out-of-range values
+                # reject out-of-range values; store them converted to their types
+                checked = CurationConfig.model_validate(cur).model_dump()
             except ValueError as e:
                 typer.echo(f"invalid curation settings: {e}", err=True)
                 raise typer.Exit(1) from e
+            cur = {k: checked[k] for k in cur}
             ws.settings = {**(ws.settings or {}), "curation": cur}
         effective = CurationConfig.model_validate(cur)
         typer.echo(effective.model_dump_json(indent=2))

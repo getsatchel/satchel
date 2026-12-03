@@ -531,7 +531,9 @@ def report_answer(c: Call) -> dict[str, Any]:
         "metrics_used": a.metrics_used,
         "tables_used": a.tables_used,
     }
-    if a.confidence == "low" or a.caveats:
+    # A high-confidence answer's caveats are notes for the reader (the definition used, a
+    # timezone), not doubt; a gap in them is still mined below.
+    if a.confidence == "low" or (a.confidence == "medium" and a.caveats):
         _signal(c, "low_confidence", payload, item_ids=items)
     if a.caveats and _GAP_RE.search(" ".join(a.caveats)):
         already = c.s.scalar(

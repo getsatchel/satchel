@@ -156,8 +156,9 @@ def test_full_flow_logs_rows(env: Env) -> None:
         )
         assert served and served > 2
         kinds = sorted(s.scalars(select(Signal.kind).where(Signal.session_id == sid)))
-        # explicit gap + user_doubt + low_confidence; the mined gap is suppressed
-        assert kinds == ["gap_flagged", "low_confidence", "user_doubt"]
+        # explicit gap + user_doubt; the mined gap is suppressed, and a high-confidence answer's
+        # caveats are not low confidence
+        assert kinds == ["gap_flagged", "user_doubt"]
         assert all(
             src == "agent"
             for src in s.scalars(select(Signal.source).where(Signal.session_id == sid))
@@ -179,6 +180,19 @@ def test_report_answer_mines_gap_from_caveats(env: Env) -> None:
         assert {r.kind for r in rows} == {"low_confidence", "gap_flagged"}
         gap = next(r for r in rows if r.kind == "gap_flagged")
         assert gap.payload["mined_from"] == "report_answer.caveats"
+
+
+def test_caveats_on_a_confident_answer_are_not_low_confidence(env: Env) -> None:
+    async def fn(c: ClientSession) -> str:
+        sid = json.loads(text_of(await call(c, "start_analysis", question="revenue?")))[
+            "session_id"]
+        await call(c, "report_answer", session_id=sid, answer_summary="x", confidence="high",
+                   caveats=["Months are in Australia/Sydney time"])
+        return str(sid)
+
+    sid = uuid.UUID(with_client(env, fn))
+    with admin_session(engine=env.engine) as s:
+        assert list(s.scalars(select(Signal.kind).where(Signal.session_id == sid))) == []
 
 
 def test_required_args_give_corrective_errors(env: Env) -> None:

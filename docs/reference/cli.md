@@ -40,7 +40,7 @@
 
 | Command | Purpose |
 |---|---|
-| `workspace create` / `auth` / `curation` | Create a workspace and admin; OIDC user mapping; curation thresholds and instructions. |
+| `workspace create` / `auth` / `curation` | Create a workspace and admin; OIDC user mapping; curation thresholds and instructions. `curation` prints the effective settings; `--set key=value` sets any of them (`--set pattern_min_users=1 --set metric_eval_days=0`) and `--reset key` returns one to its default. |
 | `token create` / `token list` / `token revoke` | Personal access tokens (printed once). Also under **Settings > Access tokens**, which adds rotation. |
 | `connection add` / `list` / `crawl` | Warehouse connections; `crawl` introspects into assets. `--secret-ref` takes `env:NAME`, `aws-sm:...` or `gcp-sm:...` ([Secrets](../deploy/secrets.md)). |
 | `search` | Hybrid search over published context. |

@@ -1,15 +1,16 @@
 """Golden-query candidates (design §7.2): a question that was answered well becomes a suggestion.
 
 Agents often keep one session for a whole conversation, so this works per question (a
-``session_turn``): a question qualifies when its own calls have positive feedback (and no
-negative feedback), a ``report_answer`` with ``confidence = high``, the session is not flagged
-sensitive, and its last successful ``run_sql`` / ``query_metrics`` call is not already covered
-by a golden query. A 👎 on a later question does not hold back an earlier one. Each qualifying
-question yields one ``golden_candidate`` signal carrying that question (``source='human'``,
-because a person rated it; a 👍 from the result widget, ``feedback.source = 'human'``, pins the
-query to the call it rated and sets ``rated_by = 'human'``); the gap detector turns it into a
-suggestion that bypasses the thresholds, and the drafter builds the ``promote_golden_query``
-change without needing an LLM.
+``session_turn``): a question qualifies when its own calls have positive feedback (and no negative
+feedback), a ``report_answer`` with ``confidence = high``, the session is not flagged sensitive,
+and its query is not already covered by a golden query. The query is the call a result-widget 👍
+rated, else the latest ``query_metrics`` call for a metric the answer reports in ``metrics_used``,
+else the question's last successful ``run_sql`` / ``query_metrics`` call. A 👎 on a later question
+does not hold back an earlier one. Each qualifying question yields one ``golden_candidate`` signal
+carrying that question (``source='human'``, because a person rated it; a 👍 from the result widget,
+``feedback.source = 'human'``, pins the query to the call it rated and sets ``rated_by =
+'human'``); the gap detector turns it into a suggestion that bypasses the thresholds, and the
+drafter builds the ``promote_golden_query`` change without needing an LLM.
 
 Sessions without questions (none should remain after migration 0017) are judged whole, as
 before; a session that already produced a candidate before this worked per question is skipped.
@@ -152,9 +153,15 @@ def detect_golden_candidates(
             ok = [c for c in tcalls if c.error is None and c.tool in ("run_sql", "query_metrics")
                   and query_of(c) is not None]
             # A 👍 on a specific result (result widget) pins the golden query to that very call.
+            # Otherwise the answer's own metrics_used pick its metric query over a supporting
+            # breakdown that ran after it; failing both, the last query of the question.
             rated = {f.tool_call_id for f in human_up if f.tool_call_id is not None}
-            last = next((c for c in reversed(ok) if c.id in rated), None) or (
-                ok[-1] if ok else None)
+            used = {str(m).rsplit(".", 1)[-1] for c in tcalls if c.tool == "report_answer"
+                    for m in c.args.get("metrics_used") or []}
+            last = next((c for c in reversed(ok) if c.id in rated), None) or next(
+                (c for c in reversed(ok) if c.tool == "query_metrics"
+                 and used & {str(m).rsplit(".", 1)[-1] for m in c.args.get("metrics") or []}),
+                None) or (ok[-1] if ok else None)
             if last is None:
                 continue
             kind, value = query_of(last)  # type: ignore[misc]
