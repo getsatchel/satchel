@@ -9,7 +9,8 @@
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint .",
     "gen:api": "openapi-typescript openapi.json -o src/api/schema.d.ts",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:e2e": "node test/smoke.e2e.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
@@ -35,10 +36,14 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.14.0",
     "openapi-typescript": "^7.13.0",
+    "playwright": "^1.65.1",
     "postcss": "^8.5.34",
     "tailwindcss": "^3.4.19",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.74.0",
     "vite": "^8.4.0"
+  },
+  "overrides": {
+    "dompurify": "^3.5.1"
   }
 }

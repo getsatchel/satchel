@@ -6,6 +6,7 @@ import { DEV_AUTH, devAuth, logout } from "@/api/client";
 import { atLeast } from "@/lib/role";
 import { useTheme } from "@/lib/theme";
 import { Dropdown, Icon, ICONS, Kbd, type MenuItem } from "@/components/ui";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Logo } from "@/components/Logo";
 import { docsUrl, navFor, pagesFor, type NavItem } from "@/components/nav";
 import { CommandPaletteProvider, MOD_KEY, useCommandPalette } from "@/components/CommandPalette";
@@ -259,13 +260,15 @@ function ShellBody() {
             : "min-w-0 flex-1 overflow-y-auto overflow-x-hidden outline-none"
         }
       >
-        {fullBleedMain ? (
-          <Outlet />
-        ) : (
-          <div className="mx-auto w-full max-w-[1160px] px-4 py-6 sm:px-7 md:px-10 md:py-8">
+        <ErrorBoundary resetKey={loc.pathname + loc.search}>
+          {fullBleedMain ? (
             <Outlet />
-          </div>
-        )}
+          ) : (
+            <div className="mx-auto w-full max-w-[1160px] px-4 py-6 sm:px-7 md:px-10 md:py-8">
+              <Outlet />
+            </div>
+          )}
+        </ErrorBoundary>
       </main>
     </div>
   );

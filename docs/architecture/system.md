@@ -2,7 +2,7 @@
 
 > **Living document.** Update this file in the same PR as any change that adds, removes or renames a component, table, tool or data flow, or that changes a component's status. Status colours: **built** (green) · **in progress** (amber) · **planned** (grey).
 >
-> Last updated: 2026-12-02.
+> Last updated: 2026-12-05.
 
 ## 1. System overview
 
@@ -29,8 +29,8 @@ flowchart LR
   end
 
   subgraph Core["satchel core (Python package)"]
-    Registry["Tool registry (satchel.tools)<br/>10 context + signal tools + 5 data tools + app-only rate_result (data tools only with a connection)"]:::built
-    Widget["Result widget (ui-widgets/ → satchel/resources/widgets/result.html)<br/>MCP Apps ui://satchel/result/{hash} · text/html;profile=mcp-app · single inline file<br/>Satchel-branded answer card on report_answer, the only card (headline · key points · results as tabs · caveats · steps); run_sql / query_metrics / get_result draw none<br/>KPI tile or sortable table · filter chips · chart chosen server-side (facts.choose_chart: line, bars or none) with average and peak/low marks · facts (satchel/data/facts.py) · pretty SQL/ctx chips · 👍 👎 + reasons · Load more rows"]:::built
+    Registry["Tool registry (satchel.tools)<br/>10 context + signal tools + 6 data tools + app-only rate_result (data tools only with a connection)"]:::built
+    Widget["Result widget (ui-widgets/ → satchel/resources/widgets/result.html)<br/>MCP Apps ui://satchel/result/{hash} · text/html;profile=mcp-app · single inline file<br/>Satchel-branded answer card on report_answer, the only card (headline · key points · results as tabs · caveats · steps); run_sql / run_golden_query / query_metrics / get_result draw none<br/>KPI tile or sortable table · filter chips · chart chosen server-side (facts.choose_chart: line, bars or none) with average and peak/low marks · facts (satchel/data/facts.py) · pretty SQL/ctx chips · 👍 👎 + reasons · Load more rows"]:::built
     Items["core.item_types<br/>validate_item"]:::built
     Retrieval["retrieval<br/>hybrid search · RRF · priors · context packs"]:::built
     Signals["signals<br/>agent signals + implicit SQL extractors (sync, after run_sql)"]:::built
@@ -243,7 +243,7 @@ erDiagram
   llm_connection {
     uuid id PK
     text name "unique per workspace"
-    text provider "anthropic | openai_compat | gemini"
+    text provider "anthropic | openai_compat | gemini | bedrock | vertex"
     text base_url
     text default_model
     text api_key_enc "enc:v1:<key id>:... AES-256-GCM"
@@ -386,7 +386,7 @@ flowchart TB
     c3["satchel serve api (:8080, includes /mcp + OAuth + built UI at /) · satchel serve mcp · satchel mcp stdio"]:::built
     c4["dex :5556 (profile auth): local OIDC IdP, user analyst@satchel.test"]:::built
     c5["scripts/demo.sh: compose + Jaffle Shop + UI build + serve api"]:::built
-    c2["satchel worker (built: interval loop; run as a Cloud Run Job / CronJob with --once) · pgmq · minio · tei (planned)"]:::planned
+    c2["satchel worker (interval loop; run as a Cloud Run Job / CronJob with --once)"]:::built
   end
   subgraph GKE["GKE Autopilot (Terraform modules/gke + Helm)"]
     g1["web Deployment (api + /mcp + UI) + HPA + PDB · Gateway API"]:::built

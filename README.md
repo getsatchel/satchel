@@ -2,13 +2,13 @@
 
 An open-source, self-hosted **context server for data agents**.
 
-Bring your own agent (Claude, Claude Code, Cursor, ChatGPT, Codex) and connect it to Satchel over MCP. Satchel does four things:
+Bring your own agent (Claude, Claude Code, Cursor, ChatGPT, Codex) and connect it to Satchel over MCP. Satchel does three things:
 
 - It serves curated, versioned, permissioned context about your data: guides, glossary, metrics, golden queries, table docs and endorsements.
 - It learns from how agents use that context. It records tool traces, the gaps agents flag, and user feedback.
 - It turns those signals into suggestions that curators review, then evaluates each change before it is published.
 
-The semantic SQL engine (wren-core) and notebooks (marimo) are reused open-source projects. Satchel builds the part nobody ships: shared context, a feedback loop, and curation.
+The semantic SQL engine (wren-core) is a reused open-source project. Satchel builds the part nobody ships: shared context, a feedback loop, and curation.
 
 **Status:** pre-alpha. Not ready for production use.
 
@@ -42,7 +42,7 @@ More screenshots (light and dark) are in [`docs/screenshots/`](docs/screenshots/
 
 ## Curator UI
 
-The UI (`ui/`: React 18, TypeScript, Vite, TanStack Query, Tailwind, Monaco, Recharts) talks to the REST API in `/v1`. `satchel serve api` serves the built UI at `/` when `ui/dist` exists (override with `SATCHEL_UI_DIR`). What it shows depends on the member's role: explorers and analysts get Home, Library, Catalog and Sessions; curators and admins get the full curation UI ([roles](docs/concepts/how-it-works.md#roles)).
+The UI (`ui/`: React 19, TypeScript, Vite, TanStack Query, Tailwind, Monaco, Recharts) talks to the REST API in `/v1`. `satchel serve api` serves the built UI at `/` when `ui/dist` exists (override with `SATCHEL_UI_DIR`). What it shows depends on the member's role: explorers and analysts get Home, Library, Catalog and Sessions; curators and admins get the full curation UI ([roles](docs/concepts/how-it-works.md#roles)).
 
 ```bash
 cd ui

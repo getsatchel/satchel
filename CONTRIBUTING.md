@@ -20,7 +20,7 @@ Read [`AGENTS.md`](AGENTS.md) first: it lists the rules (keep the architecture d
 ```bash
 cd server && uv run ruff check . && uv run mypy satchel && uv run pytest -q
 cd sdk    && uv run ruff check . && uv run mypy satchel_adapter_sdk && uv run pytest -q
-cd ui     && npm run typecheck && npm run lint && npm run build     # UI changes only
+cd ui     && npm run typecheck && npm run lint && npm run build && npm run test:e2e   # UI changes only
 ```
 
 Adapter work needs no Postgres: `sdk/` tests and an adapter's own conformance tests run without a database (CI runs them as the `adapters` job).

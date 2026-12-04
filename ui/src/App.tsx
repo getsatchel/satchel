@@ -48,6 +48,20 @@ function RequireRole({ min }: { min: Role }) {
   );
 }
 
+/** Unknown routes inside the app: tell the user instead of silently redirecting. */
+function NotFound() {
+  const loc = useLocation();
+  return (
+    <EmptyState
+      title="Page not found"
+      muted={loc.pathname}
+      action={<PillButton to="/dashboard">Go to dashboard</PillButton>}
+    >
+      Check the URL or use search (⌘K) to jump to a page.
+    </EmptyState>
+  );
+}
+
 function DevLogin({ onDone }: { onDone: () => void }) {
   const [ws, setWs] = useState(devAuth.workspace);
   const [user, setUser] = useState(devAuth.user);
@@ -140,7 +154,7 @@ export function App() {
           <Route path="evals/runs/:id" element={<EvalRunPage />} />
           <Route path="evals/compare" element={<EvalComparePage />} />
         </Route>
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   );
