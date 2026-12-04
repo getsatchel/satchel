@@ -71,7 +71,7 @@ Tokens are RGB triplets in `src/index.css` (allowing Tailwind alpha modifiers su
 
 ### Sidebar (`Shell.tsx` & `src/components/nav.ts`)
 
-Wordmark, workspace badge (`rounded-md bg-accent`), Search (`⌘K`), Dashboard (or Home for explorers/analysts), and plain sentence-case groups (`Curate`, `Observe`, `Data`, `Setup` for curators/admins; `Explore` for explorers/analysts). Bottom holds an optional `Demo data` exit strip when `?demo=1` is active, Docs ↗ (`docsUrl()`), and the Account menu (theme toggle, sign out). **Inbox** and **Releases** display live tabular counts when > 0.
+Wordmark, workspace badge (`rounded-md bg-accent`), Search (`⌘K`), Dashboard (or Home for explorers/analysts), and plain sentence-case groups (`Curate`, `Observe`, `Data`, `Setup` for curators/admins; `Explore` for explorers/analysts). Bottom holds Docs ↗ (`docsUrl()`), and the Account menu (theme toggle, sign out). **Inbox** and **Releases** display live tabular counts when > 0.
 
 Keep the sidebar short: additional views of an existing concept live as `Tabs` (`?tab=`) and register in `SUB_PAGES` for `⌘K` discovery.
 
