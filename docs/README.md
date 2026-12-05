@@ -3,7 +3,7 @@
 Satchel is a self-hosted context server for data agents. These docs are organised the way you'd approach it:
 try it, understand it, run it in production, then integrate and extend it.
 
-> **Status:** pre-alpha. Pages marked *(planned)* are stubs for work we intend to write.
+> **Status:** beta. Self-hosted and ready for team trials; minor breaking changes before 1.0 are called out in the release notes.
 
 <!-- site: DocScreenshot defaultShot=library allowSwitch -->
 
@@ -59,7 +59,7 @@ Configure and operate it:
 ## 5. Design and contributing
 
 - [Master architecture diagram](architecture/system.md)
-- [Release notes](releases/0.9.0.md) (all releases: [GitHub releases](https://github.com/getsatchel/satchel/releases))
+- [Release notes](releases/0.10.0.md) (all releases: [GitHub releases](https://github.com/getsatchel/satchel/releases))
 - [Contributing](https://github.com/getsatchel/satchel/blob/main/CONTRIBUTING.md)
 
 ## Working on these docs

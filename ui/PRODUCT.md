@@ -36,7 +36,7 @@ Shared, reviewed context with a feedback loop and an eval gate, all self-hosted.
 ## Capabilities and Constraints
 
 - **Self-hosted and air-gapped.** The UI ships inside the Python wheel and must work with no internet: no CDNs, remote fonts or external calls.
-- **Pre-alpha.** Pages, labels, routes and flows may change freely; there is no compatibility promise for the UI yet.
+- **Beta.** Core curation, release, and onboarding flows are stable; minor UI and route refinements may still land before 1.0.
 - **Postgres is the only required dependency**; everything the UI shows comes from the Satchel API (`ui/openapi.json`).
 - **Terminology** (use these words, consistently): workspace, context item, draft, preview, release, publish, rollback, source, sync, overlay, connection, crawl, catalog, session, signal, suggestion, Inbox, eval suite, run, publish gate, job.
 - The CLI and API can do things the UI deliberately does not (for example set a source path on the server's disk); the UI says so and gives the command rather than offering a control that fails.

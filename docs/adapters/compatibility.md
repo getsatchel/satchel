@@ -17,7 +17,7 @@ Both follow [semantic versioning](https://semver.org). They are tied together in
 2. **An IR minor bump is shipped in an SDK minor release.** The IR never changes in an SDK patch release.
 3. **The SDK can change without changing the IR.** For example, SDK 1.2 added folder inputs (`FileInput(multiple=True)`) and `AdapterInfo.requires` while the IR stayed at `1.0.0`.
 
-The Satchel server is versioned separately (0.x, pre-alpha). The SDK is the stable contract: you can depend on it even
+The Satchel server is versioned separately (0.x, beta). The SDK is the stable contract: you can depend on it even
 though the server is not 1.0 yet.
 
 ## What the public API is

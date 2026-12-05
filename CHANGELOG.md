@@ -4,6 +4,7 @@ All notable changes to Satchel are documented in per-version release notes under
 
 ## Releases
 
+- **[0.10.0](docs/releases/0.10.0.md)** *(Beta)* — Beta milestone, dedicated `/connect` MCP onboarding page with agent prompts and self-service PATs, UI `ErrorBoundary` & Playwright E2E suite, webhook rate limiting, DB pool tuning, REST API docs, and community templates.
 - **[0.9.0](docs/releases/0.9.0.md)** — Redesigned Curator UI, parameterised golden queries (`run_golden_query`), golden query graduation to dbt/Cube metrics, self-service Access Tokens with grace-period rotation.
 - **[0.8.0](docs/releases/0.8.0.md)** — Keyless Bedrock & Vertex AI models, AWS/GCP secret manager references, rate limiting, security headers & strict CSP, Cosign-signed images with SBOM & provenance.
 - **[0.7.0](docs/releases/0.7.0.md)** — Observability analytics, BigQuery & Snowflake connectors, scheduled eval runs, and dbt git `dbt parse` automation.

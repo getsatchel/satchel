@@ -4,7 +4,7 @@ An open-source, self-hosted **context server for data agents**. Connect your age
 ChatGPT, Codex) over MCP. Satchel serves curated, versioned, permissioned context about your data, learns from
 how agents use it, and turns what they struggle with into changes that analysts review.
 
-**Status:** pre-alpha.
+**Status:** beta.
 
 ```bash
 uv tool install satchel-server     # the command is `satchel`

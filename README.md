@@ -10,7 +10,7 @@ Bring your own agent (Claude, Claude Code, Cursor, ChatGPT, Codex) and connect i
 
 The semantic SQL engine (wren-core) is a reused open-source project. Satchel builds the part nobody ships: shared context, a feedback loop, and curation.
 
-**Status:** pre-alpha. Not ready for production use.
+**Status:** beta. Ready for self-hosted team trials and early production use; minor breaking changes may still land before 1.0 (always noted in [release notes](https://github.com/getsatchel/satchel/releases)).
 
 - Documentation: https://getsatchel.dev (the source is [`docs/`](docs/README.md))
 - Architecture: [`docs/architecture/system.md`](docs/architecture/system.md)
