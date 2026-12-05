@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="248" height="48" viewBox="0 0 248 48" fill="none">
+  <rect x="0" y="4" width="40" height="40" rx="10" fill="#2F45E8"/>
+  <g transform="translate(8 12)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8.5 7V5.6A1.6 1.6 0 0 1 10.1 4h3.8a1.6 1.6 0 0 1 1.6 1.6V7"/>
+    <path d="M3.5 9.2A2.2 2.2 0 0 1 5.7 7h12.6a2.2 2.2 0 0 1 2.2 2.2v8.6a2.2 2.2 0 0 1-2.2 2.2H5.7a2.2 2.2 0 0 1-2.2-2.2z"/>
+    <path d="M3.5 9.5c0 2.2 1.6 3.7 3.8 3.7h9.4c2.2 0 3.8-1.5 3.8-3.7"/>
+    <path d="M10.6 12.2h2.8v3.2h-2.8z"/>
+  </g>
+  <text x="56" y="32" fill="#F4F4F5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="25" font-weight="600" letter-spacing="5.5">SATCHEL</text>
+</svg>
