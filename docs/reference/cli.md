@@ -3,6 +3,9 @@
 `satchel --help` and `satchel <command> --help` are authoritative. Global option: `--profile`
 (`SATCHEL_PROFILE`, default `local`) selects a profile in `~/.config/satchel/config.toml`.
 
+<!-- site: CliExplorer -->
+<!-- site:fallback-start -->
+
 ## Local onboarding
 
 | Command | Purpose |
@@ -54,4 +57,4 @@
 | `eval run` / `compare` / `gate` / `retrieval` / `suite` | Run suites, compare runs, gate publishing in CI, measure retrieval. |
 | `openapi` | Print the REST OpenAPI document. |
 
-<!-- site: CliExplorer -->
+<!-- site:fallback-end -->

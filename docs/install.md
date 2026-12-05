@@ -1,6 +1,13 @@
 # Install and get started
 
-This is the canonical getting-started guide. You need [uv](https://docs.astral.sh/uv/) and Docker (Docker is only used to run Postgres; bring your own Postgres with `--database-url` instead if you prefer).
+Run Satchel locally in two minutes with [uv](https://docs.astral.sh/uv/) and Docker (Docker is only used for Postgres; pass `--database-url` to use your own Postgres):
+
+```bash
+uv tool install satchel-server
+satchel init --example jaffle --yes
+satchel up
+satchel connect claude-desktop    # also: claude-code, cursor
+```
 
 ## 1. Install Satchel as a tool
 
@@ -9,9 +16,12 @@ uv tool install satchel-server
 satchel version
 ```
 
-The PyPI package is `satchel-server` and includes the built curator UI. The command it installs is `satchel`. The PyPI project named `satchel` is unrelated, so don't install that one. To pin a release, use `uv tool install "satchel-server==0.10.0"` ([release notes](https://github.com/getsatchel/satchel/releases)). To run the latest commit on `main`, install from git: `uv tool install "satchel-server @ git+https://github.com/getsatchel/satchel#subdirectory=server"`. A git install has no built UI. This installs a stable copy at `~/.local/bin/satchel`, independent of any checkout. Do not point Claude at a development checkout (`uv run --project`): uncommitted code and an un-migrated database break every call. `satchel connect` refuses to do that unless you pass `--dev`.
+- **PyPI package name:** `satchel-server` (includes the built Curator UI and installs the `satchel` command). The unrelated `satchel` package on PyPI is not this project.
+- **Pin a release:** `uv tool install "satchel-server==0.10.0"` ([release notes](https://github.com/getsatchel/satchel/releases)).
+- **Latest `main` (no built UI):** `uv tool install "satchel-server @ git+https://github.com/getsatchel/satchel#subdirectory=server"`.
+- **Do not point Claude at a dev checkout (`uv run --project`):** uncommitted edits or un-migrated schemas break MCP calls; `satchel connect` refuses unless you pass `--dev`.
 
-Hacking on Satchel itself? Use `cd server && uv sync` and `uv run satchel ...`, and see the README.
+Hacking on Satchel itself? Use `cd server && uv sync` and `uv run satchel ...`, and see [CONTRIBUTING.md](https://github.com/getsatchel/satchel/blob/main/CONTRIBUTING.md).
 
 ## 2. Initialise
 
@@ -65,7 +75,11 @@ satchel down --purge    # ... and delete its data volume, after asking
 
 `satchel up` offers to upgrade an out-of-date database (`--yes` to skip the question). It serves the web UI at http://localhost:8080 (the PyPI package includes it; a git install or a checkout serves `ui/dist` once you have built it).
 
-**Signing in to the UI** needs an identity provider: set the `SATCHEL_OIDC_*` variables, or run the local Dex identity provider ([Connecting Claude: local end-to-end with Dex](integrations/claude.md#local-end-to-end-with-dex)). Without one, the sign-in page says which settings are missing. Agents and the CLI do not need it: they use tokens. To look around without an identity provider, run `scripts/demo.sh` from a checkout, which signs you in with development headers on localhost only. Once people can sign in, invite them under **Settings > Members**; what each role can do is in [How Satchel works: roles](concepts/how-it-works.md#roles).
+**Signing in to the UI:**
+- Set `SATCHEL_OIDC_*` for your identity provider, or use the bundled local Dex provider ([Connect MCP clients: local end-to-end with Dex](integrations/claude.md#local-end-to-end-with-dex)).
+- Agents and the CLI do not need OIDC — they authenticate with personal access tokens.
+- To preview the UI locally without an identity provider, run `scripts/demo.sh` from a checkout (uses `SATCHEL_DEV_AUTH=1`, localhost only).
+- Once people can sign in, invite teammates under **Settings > Members** ([roles](concepts/how-it-works.md#roles)) and share `/connect` for one-click agent setup.
 
 ## 4. Connect a client
 
@@ -101,11 +115,7 @@ satchel upgrade --from /path/to/satchel           # or install a local checkout 
 
 A version pinned with `==` stays pinned. To move to a specific release, run `uv tool install --force "satchel-server==X.Y.Z"`, then `satchel db upgrade`. Releases are listed on the [GitHub releases page](https://github.com/getsatchel/satchel/releases).
 
-**Installed 0.1.0 from git?** That install is named `satchel`, and its `satchel upgrade` stays on 0.1.0. Switch to the PyPI package once with `uv tool uninstall satchel && uv tool install satchel-server`, then run `satchel db upgrade`. Your config (`~/.config/satchel/config.toml`) and your client entries are kept, because the command is still `satchel` at the same path.
-
-`mcp stdio`, `serve api` and `serve mcp` check the database revision when they start. If the database is behind the installed code they say so (`database is at 0005 but this satchel needs 0006 — run: satchel upgrade`); over stdio every tool call returns that message so your agent can tell you.
-
-**Upgrading past migration 0010 (the `satchel_worker` role).** Server-internal jobs used to rely on a `satchel.bypass_rls` session setting. They now connect as the `satchel_worker` role. A local database created earlier has no such login. `satchel upgrade` (and `satchel db upgrade`, `satchel up`, `satchel init`) creates it with `LOGIN` and the dev password `satchel_worker` when the migration URL is the local Docker superuser (`satchel`, the default). Then run `satchel init --yes` once to record `admin_database_url` in your config. Until then Satchel derives that URL and logs a warning. If `satchel doctor` still reports **Worker role**, run the fix it prints.
+`mcp stdio`, `serve api` and `serve mcp` check the database revision when they start and print the exact `satchel upgrade` command if the schema is behind.
 
 ## Troubleshooting
 

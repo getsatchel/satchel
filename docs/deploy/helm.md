@@ -128,6 +128,9 @@ kubectl port-forward svc/satchel 8080:80
 
 Generated from `values.yaml` (helm-docs style); `values.schema.json` is strict, so unknown keys fail.
 
+<!-- site: HelmValuesExplorer -->
+<!-- site:fallback-start -->
+
 | Key | Default | Description |
 |---|---|---|
 | `nameOverride` | `""` |  |
@@ -265,4 +268,4 @@ Generated from `values.yaml` (helm-docs style); `values.schema.json` is strict, 
 | `devPostgres.workerPassword` | `satchel-worker-dev` |  |
 | `devPostgres.storage` | `1Gi` |  |
 
-<!-- site: HelmValuesExplorer -->
+<!-- site:fallback-end -->

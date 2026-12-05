@@ -90,27 +90,13 @@ Admin commands (`db upgrade`, `db bootstrap`, `workspace create`, `audit export`
 
 ## Environment
 
-The environment table in the M8 deployment contract is the source of truth. Copied here:
+See the [Environment variables reference](../reference/environment-variables.md) for all `SATCHEL_*` settings. Container-specific defaults and notes:
 
-| Var | Meaning |
-|---|---|
-| `SATCHEL_ENV` | `development` (default) or `production`. Production refuses to start if `SATCHEL_DEV_AUTH` is set, if OIDC is not configured, or if `SATCHEL_PUBLIC_URL` is not https (unless `SATCHEL_ALLOW_INSECURE_PUBLIC_URL=1`). |
-| `SATCHEL_DATABASE_URL` | app role (`satchel_app`); RLS applies. |
-| `SATCHEL_ADMIN_DATABASE_URL` | worker role (`satchel_worker`) used by server-internal jobs (`admin_session`). Falls back to `SATCHEL_DATABASE_URL` only in development. |
-| `SATCHEL_MIGRATION_DATABASE_URL` | owner role, migrations only. |
-| `SATCHEL_BOOTSTRAP_DATABASE_URL` | admin role, `satchel db bootstrap` only. |
-| `SATCHEL_APP_DB_PASSWORD`, `SATCHEL_WORKER_DB_PASSWORD` | bootstrap only. |
-| `SATCHEL_PUBLIC_URL` | external https URL (OAuth issuer; MCP resource is `<public_url>/mcp`). |
-| `SATCHEL_OIDC_ISSUER`, `SATCHEL_OIDC_CLIENT_ID`, `SATCHEL_OIDC_CLIENT_SECRET` | SSO. |
-| `SATCHEL_EMBEDDING_PROVIDER` (+ `SATCHEL_EMBEDDING_*`) | fastembed default. |
-| `SATCHEL_CHAT_PROVIDER`, `SATCHEL_CHAT_MODEL`, `SATCHEL_CHAT_API_KEY` | curation LLM (optional). |
-| `SATCHEL_RESULT_DIR` | local path, `gs://bucket/prefix` or `s3://bucket/prefix`. Multi-replica deployments MUST use an object store. The image defaults to `/var/lib/satchel/results`. |
-| `AWS_REGION`, `AWS_ENDPOINT_URL_S3` | S3 only: the bucket's region, and an optional S3-compatible endpoint (MinIO, an emulator), which switches to path-style addressing. Credentials come from the AWS default chain (IRSA, Pod Identity, task role, instance profile). |
-| `SATCHEL_LOG_FORMAT` | `text` (default) or `json`. |
-| `PORT` | listen port (Cloud Run sets it). Image default 8080. |
-| `SATCHEL_FASTEMBED_CACHE_DIR` | set to `/opt/satchel/fastembed` in the image. |
-
-Cloud SQL URLs use the unix socket form: `postgresql+psycopg://USER:PASS@/satchel?host=/cloudsql/PROJECT:REGION:INSTANCE`.
+- `PORT`: listen port (default `8080`; Cloud Run sets this automatically).
+- `SATCHEL_FASTEMBED_CACHE_DIR`: pre-set to `/opt/satchel/fastembed` in the image (models baked in for air-gapped startup).
+- `SATCHEL_RESULT_DIR`: defaults to `/var/lib/satchel/results` in the image; set `s3://...` or `gs://...` when running more than one replica.
+- `AWS_REGION` / `AWS_ENDPOINT_URL_S3`: S3 region and optional S3-compatible endpoint (MinIO, emulators). Credentials use the AWS default chain (IRSA, Pod Identity, task role, instance profile).
+- **Cloud SQL unix sockets:** `postgresql+psycopg://USER:PASS@/satchel?host=/cloudsql/PROJECT:REGION:INSTANCE`.
 
 ## Ingress
 

@@ -15,17 +15,17 @@ deployment path.
 | **OIDC identity provider** | production | Okta, Google, Entra, Amazon Cognito, Keycloak, Dex. People sign in to the UI and connect agents through it. `SATCHEL_DEV_AUTH` is for localhost only. |
 | **LLM / embedding APIs** | optional | Needed to draft suggestions. Embeddings default to local `fastembed`. |
 
-## Deployment options
+## Which deployment should I pick?
 
-| Option | Best for | Guide |
-|---|---|---|
-| `satchel init` + `satchel up` | Laptop, evaluation | [Install](../install.md) |
-| Terraform on Cloud Run | Google Cloud, single service + scheduled Jobs | [Cloud Run](../deploy/cloud-run.md) |
-| One VM | A trial or small team: Compose with Postgres, Caddy and OIDC on one machine | [One VM](../deploy/vm.md) |
-| Container | Single host with Caddy/Nginx, Docker Compose, ECS, your own platform | [Container](../deploy/container.md) |
-| Helm | Any Kubernetes 1.29+ | [Helm](../deploy/helm.md) |
-| Terraform + Helm on GKE | Google Cloud, multi-replica Kubernetes | [GKE](../deploy/gke.md) |
-| Terraform + Helm on EKS | AWS, multi-replica Kubernetes | [EKS](../deploy/eks.md) |
+| Option | Best for | Scaling & HA | Ops effort | Guide |
+|---|---|---|---|---|
+| **Local CLI (`satchel init`)** | Laptop evaluation & solo testing | Single host | Minimal | [Install](../install.md) |
+| **One VM (Docker Compose)** | Fast team trial or small org (EC2 / GCE + Caddy + Cognito) | Single VM | Low | [One VM](../deploy/vm.md) |
+| **Google Cloud Run** | Serverless GCP teams wanting zero cluster management | Auto-scaling + Jobs | Low | [Cloud Run](../deploy/cloud-run.md) |
+| **Amazon EKS (Terraform + Helm)** | Production AWS teams with private VPC, RDS, S3, KMS, WAF | Multi-AZ HPA | Medium | [EKS](../deploy/eks.md) |
+| **Google GKE Autopilot** | Production GCP teams on Kubernetes with Cloud SQL & Gateway API | Multi-AZ HPA | Medium | [GKE](../deploy/gke.md) |
+| **Kubernetes (Helm)** | Any existing Kubernetes 1.29+ cluster | Multi-replica HPA | Medium | [Helm](../deploy/helm.md) |
+| **Container image** | ECS, Nomad, custom Compose, or bare Docker hosts | Bring your own | Custom | [Container](../deploy/container.md) |
 
 <!-- site: InteractiveCloudDiagram initialCloud=cloudrun -->
 
