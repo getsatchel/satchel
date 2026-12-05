@@ -71,6 +71,7 @@ matters where no WAF sits in front, as on [one VM](vm.md):
 |---|---|---|---|
 | Sign-in (`/auth/login/start`, `/auth/callback`) and OAuth (`/oauth/...`) | client IP | 30 a minute | `SATCHEL_RATE_LIMIT_AUTH_PER_MIN` |
 | `/mcp` | the bearer token (else the IP), so a team behind one NAT isn't one client | 600 a minute | `SATCHEL_RATE_LIMIT_MCP_PER_MIN` |
+| Source push webhooks (`/v1/hooks/sources/*`) | client IP | 60 a minute | `SATCHEL_RATE_LIMIT_WEBHOOK_PER_MIN` |
 
 Each is a token bucket: a client may burst up to the limit, then gets one more request every
 `60 / limit` seconds. Past the limit the answer is `429` with `Retry-After`. `0` turns a group off.

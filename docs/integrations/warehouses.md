@@ -171,10 +171,4 @@ connection's dialect (`bigquery` or `snowflake`). Semantic models name tables wi
 (`analytics.orders`), which Snowflake resolves case-insensitively and BigQuery resolves against
 the job project (or the default dataset).
 
-## Testing
-
-The connector tests (`server/tests/test_connectors_bigquery.py`, `test_connectors_snowflake.py`)
-use stand-ins for the BigQuery client and the Snowflake connector that transpile the SQL Satchel
-sends onto the Jaffle Shop DuckDB, so run_sql and query_metrics run end to end without cloud
-access. They do not exercise the real wire protocol, auth handshakes or IAM; test a new
-connection with **Test** before relying on it.
+> Always click **Test** after adding a warehouse connection to verify read-only permissions and network connectivity before running a crawl.
