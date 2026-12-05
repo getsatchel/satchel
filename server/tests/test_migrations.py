@@ -82,3 +82,51 @@ def test_0014_deletes_user_memory_items() -> None:
             assert types == ["guide"] and counts == [1, 1, 1]
         finally:
             eng.dispose()
+
+
+def test_upgrade_from_prior_release_with_data() -> None:
+    """Upgrading a populated previous-release database (0018 -> head) preserves data and
+    matches Base.metadata with zero diffs."""
+    with PostgresContainer("pgvector/pgvector:pg17", driver="psycopg") as pg:
+        url = pg.get_connection_url()
+        command.upgrade(_cfg(url), "0018")
+        eng = create_engine(url)
+        try:
+            with eng.begin() as conn:
+                q = lambda sql, **kw: conn.execute(text(sql), kw).scalar()  # noqa: E731
+                ws = q("insert into workspace (slug, name) values ('acme', 'Acme') returning id")
+                user = q("insert into app_user (workspace_id, email, role) "
+                         "values (:w, 'a@acme.test', 'admin') returning id", w=ws)
+                rel = q("insert into release (workspace_id, seq, kind) "
+                        "values (:w, 1, 'published') returning id", w=ws)
+                item = q("insert into context_item (workspace_id, type, key, scope_kind) "
+                         "values (:w, 'golden_query', 'queries/rev.md', 'workspace') returning id",
+                         w=ws)
+                ver = q("insert into context_version (item_id, seq, body, content_hash) "
+                        "values (:i, 1, 'select 1', 'h1') returning id", i=item)
+                conn.execute(text("update context_item set current_version_id = :v, "
+                                  "published_version_id = :v where id = :i"),
+                             {"v": ver, "i": item})
+                conn.execute(text("insert into release_item (release_id, item_id, version_id) "
+                                  "values (:r, :i, :v)"), {"r": rel, "i": item, "v": ver})
+                sess = q("insert into session (workspace_id, user_id, client, question) "
+                         "values (:w, :u, 'claude', 'revenue?') returning id", w=ws, u=user)
+                turn = q("insert into session_turn (session_id, seq, question) "
+                         "values (:s, 1, 'revenue?') returning id", s=sess)
+                conn.execute(text("insert into tool_call (session_id, turn_id, tool, args) "
+                                  "values (:s, :t, 'run_sql', '{\"sql\": \"select 1\"}'::jsonb)"),
+                             {"s": sess, "t": turn})
+            command.upgrade(_cfg(url), "head")
+            with eng.connect() as conn:
+                diffs = compare_metadata(
+                    MigrationContext.configure(
+                        conn, opts={"compare_type": True, "compare_server_default": True}
+                    ),
+                    Base.metadata,
+                )
+                assert diffs == []
+                assert conn.execute(text("select count(*) from workspace")).scalar() == 1
+                assert conn.execute(text("select count(*) from context_item")).scalar() == 1
+                assert conn.execute(text("select count(*) from tool_call")).scalar() == 1
+        finally:
+            eng.dispose()

@@ -31,6 +31,7 @@ Send = Callable[[Message], Awaitable[None]]
 App = Callable[[Scope, Receive, Send], Awaitable[None]]
 
 AUTH_PATHS = ("/auth/login/start", "/auth/callback", "/oauth/")
+WEBHOOK_PREFIX = "/v1/hooks/sources/"
 MAX_KEYS = 50_000  # past this, idle buckets are dropped
 
 
@@ -39,6 +40,8 @@ def group_of(path: str) -> str | None:
         return "mcp"
     if path.startswith(AUTH_PATHS):
         return "auth"
+    if path.startswith(WEBHOOK_PREFIX):
+        return "webhook"
     return None
 
 
@@ -71,10 +74,12 @@ class TokenBuckets:
 
 class RateLimitMiddleware:
     def __init__(self, app: App, *, auth_per_min: int, mcp_per_min: int,
+                 webhook_per_min: int = 60,
                  clock: Callable[[], float] = time.monotonic) -> None:
         self.app = app
         self.limits = {name: TokenBuckets(n, clock) for name, n in
-                       (("auth", auth_per_min), ("mcp", mcp_per_min)) if n > 0}
+                       (("auth", auth_per_min), ("mcp", mcp_per_min),
+                        ("webhook", webhook_per_min)) if n > 0}
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         group = group_of(scope.get("path", "")) if scope["type"] == "http" else None

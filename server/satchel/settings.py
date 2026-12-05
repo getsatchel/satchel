@@ -65,6 +65,10 @@ class Settings(BaseSettings):
     bootstrap_database_url: str | None = None
     app_db_password: SecretStr | None = None
     worker_db_password: SecretStr | None = None
+    # SQLAlchemy connection pool tuning per process (for multi-replica deployments).
+    db_pool_size: int = 5
+    db_max_overflow: int = 10
+    db_pool_recycle: int = 1800
     embedding_dim: int = 1024
 
     # Embeddings (design §5.2). `hash` is deterministic and offline (BM25-level quality at
@@ -162,10 +166,11 @@ class Settings(BaseSettings):
     secret_ref_allow: str = ""
     # How long a secret read from a secret manager is cached in memory (seconds).
     secret_cache_s: float = 300.0
-    # Requests per minute per client (satchel.api.rate_limit); 0 turns a group off. Sign-in and
-    # OAuth are keyed by IP, /mcp by bearer token. Per server process.
+    # Requests per minute per client (satchel.api.rate_limit); 0 turns a group off. Sign-in,
+    # OAuth and source webhooks are keyed by IP, /mcp by bearer token. Per server process.
     rate_limit_auth_per_min: int = 30
     rate_limit_mcp_per_min: int = 600
+    rate_limit_webhook_per_min: int = 60
     # Proxies whose X-Forwarded-For / -Proto uvicorn trusts for the client address (comma-separated
     # IPs or CIDRs, or "*" when only the proxy can reach the server). Unset: uvicorn's default,
     # 127.0.0.1 (or FORWARDED_ALLOW_IPS).

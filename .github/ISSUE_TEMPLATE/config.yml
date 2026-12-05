@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/getsatchel/satchel/security/advisories/new
+    about: Do not open a public issue for security bugs. Report privately via GitHub Security Advisories or security@getsatchel.dev.
+  - name: Documentation
+    url: https://getsatchel.dev/#/docs/overview
+    about: Read the Satchel documentation, deployment guides, and reference pages.

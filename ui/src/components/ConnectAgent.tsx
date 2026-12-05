@@ -134,8 +134,8 @@ function NoSignIn({ admin, desktop }: { admin: boolean; desktop?: boolean }) {
 function TokenStep({ command, admin }: { command: string; admin: boolean }) {
   return (
     <li>
-      {admin ? "Make a personal access token on the server (it is printed once):" : "Ask whoever runs Satchel for a personal access token. They make it on the server with:"}
-      <CopyField label="Command" value={command} />
+      Create a personal access token below on the <span className="text-ink">Connect agent</span> page (or via the CLI{admin ? "" : " if you run Satchel locally"}):
+      <CopyField label="CLI command" value={command} />
     </li>
   );
 }

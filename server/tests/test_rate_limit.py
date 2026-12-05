@@ -16,6 +16,7 @@ def test_groups() -> None:
     for p in ("/oauth/token", "/oauth/register", "/oauth/authorize", "/auth/login/start",
               "/auth/callback"):
         assert group_of(p) == "auth", p
+    assert group_of("/v1/hooks/sources/00000000-0000-0000-0000-000000000001") == "webhook"
     for p in ("/v1/me", "/auth/login", "/healthz", "/.well-known/oauth-authorization-server",
               "/mcpx", "/library"):
         assert group_of(p) is None, p
@@ -54,3 +55,11 @@ def test_zero_turns_a_group_off(app_engine: Engine) -> None:
     st = Settings(dev_auth=True, rate_limit_auth_per_min=0)
     c = TestClient(create_app(app_engine, HashEmbedder(), settings=st))
     assert 429 not in {c.post("/oauth/register", json={}).status_code for _ in range(40)}
+
+
+def test_webhook_rate_limit(app_engine: Engine) -> None:
+    st = Settings(dev_auth=True, rate_limit_webhook_per_min=2)
+    c = TestClient(create_app(app_engine, HashEmbedder(), settings=st))
+    url = "/v1/hooks/sources/00000000-0000-0000-0000-000000000001"
+    codes = [c.post(url, json={}).status_code for _ in range(3)]
+    assert codes[:2] != [429, 429] and codes[2] == 429, codes

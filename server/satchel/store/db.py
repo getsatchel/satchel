@@ -85,8 +85,12 @@ def admin_database_url(settings: Settings | None = None, database_url: str | Non
     return url
 
 
-def _create(url: str, **kw: Any) -> Engine:
+def _create(url: str, settings: Settings | None = None, **kw: Any) -> Engine:
+    st = settings or get_settings()
     kw.setdefault("pool_pre_ping", True)
+    kw.setdefault("pool_size", st.db_pool_size)
+    kw.setdefault("max_overflow", st.db_max_overflow)
+    kw.setdefault("pool_recycle", st.db_pool_recycle)
     return create_engine(url, **kw)
 
 
@@ -103,7 +107,7 @@ def create_app_engine(
 ) -> Engine:
     """An app-role engine paired with its worker engine (``admin_url``, else resolved by
     ``admin_database_url`` for this app URL). The worker engine connects lazily."""
-    eng = _create(url, **kw)
+    eng = _create(url, settings=settings, **kw)
     target = admin_url or admin_database_url(settings, url)
     return pair_admin_engine(eng, target)
 

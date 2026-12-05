@@ -50,6 +50,7 @@ from satchel.api.schemas import (
 )
 from satchel.api.security_headers import SecurityHeadersMiddleware, ui_csp
 from satchel.build_info import build_info
+from satchel.install_hints import installed_version
 from satchel.jobs.runner import WEB_KINDS, JobRunner, Runtime
 from satchel.llm.chat import ChatProvider
 from satchel.llm.embeddings import EmbeddingProvider, make_embedder
@@ -133,13 +134,15 @@ def create_app(
     mcp: bool = True, settings: Settings | None = None, oidc: OidcProvider | None = None,
     cimd_fetcher: CimdFetcher | None = None, chat: ChatProvider | None = None,
 ) -> FastAPI:
-    app = FastAPI(title="satchel", version="0.1.0", generate_unique_id_function=_operation_id)
+    app = FastAPI(title="satchel", version=installed_version() or "0.0.0",
+                  generate_unique_id_function=_operation_id)
     app.add_middleware(TraceMiddleware)
     eng = engine or get_engine()
     emb = embedder or make_embedder()
     st = settings or get_settings()
     app.add_middleware(RateLimitMiddleware, auth_per_min=st.rate_limit_auth_per_min,
-                       mcp_per_min=st.rate_limit_mcp_per_min)
+                       mcp_per_min=st.rate_limit_mcp_per_min,
+                       webhook_per_min=st.rate_limit_webhook_per_min)
     app.add_middleware(SecurityHeadersMiddleware,
                        hsts=st.public_url.lower().startswith("https://"))
     if mcp:

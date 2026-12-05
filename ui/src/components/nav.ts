@@ -63,6 +63,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Setup",
     dash: "bg-muted/40",
     items: [
+      { to: "/connect", label: "Connect agent", icon: ICONS.external, keywords: "mcp claude code cursor codex chatgpt connector url prompt token setup" },
       { to: "/connections", label: "Connections", icon: "M9 3v4M15 3v4M7 7h10v4a5 5 0 0 1-10 0zM12 16v5", keywords: "warehouse snowflake postgres bigquery duckdb database crawl key", min: "curator" },
       { to: "/sources", label: "Sources", icon: "M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zm0 0v5c0 1.7 3.6 3 8 3m-8 0v5c0 1.7 3.6 3 8 3m4-6h6m0 0-2.5-2.5M20 17l-2.5 2.5", keywords: "dbt sync import", min: "curator" },
       { to: "/settings", label: "Settings", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2-1.2L14.5 3h-5l-.4 2.6a7.5 7.5 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2 1.2l.4 2.6h5l.4-2.6a7.5 7.5 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z", keywords: "configuration models llm api keys anthropic openai admin members users invite roles access limits deployment", min: "curator" },
@@ -84,7 +85,13 @@ export function navFor(role: string | null | undefined): { home: NavItem; groups
   const page = (to: string) => ALL_PAGES.find((p) => p.to === to)!;
   return {
     home: HOME,
-    groups: [{ label: "Explore", dash: "bg-good/55", items: [page("/library"), page("/catalog"), page("/sessions")] }],
+    groups: [
+      {
+        label: "Explore",
+        dash: "bg-good/55",
+        items: [page("/connect"), page("/library"), page("/catalog"), page("/sessions")],
+      },
+    ],
   };
 }
 
@@ -96,7 +103,6 @@ export function pagesFor(role: string | null | undefined): NavItem[] {
 
 /** Tabs worth finding by name in the command palette (each was its own page before). */
 export const SUB_PAGES: NavItem[] = [
-  { to: "/dashboard?sheet=connect", label: "Connect an agent", icon: ICONS.external, keywords: "mcp claude code cursor connector url token setup" },
   { to: "/releases", label: "Changes", icon: "M6 3v12m0 0a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm12-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 0c0 5-6 3-6 9", keywords: "releases preview publish unpublished drafts", min: "curator" },
   { to: "/releases?tab=history", label: "Release history", icon: ICONS.tag, keywords: "releases rollback versions published", min: "curator" },
   { to: "/settings?tab=jobs", label: "Jobs", icon: ICONS.clock, keywords: "settings queue background sync crawl curation retry worker", min: "curator" },
