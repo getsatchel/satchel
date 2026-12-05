@@ -207,3 +207,18 @@ def test_production_requires_admin_database_url() -> None:
     cfg = {k: v for k, v in PROD_OK.items() if k != "admin_database_url"}
     problems = runtime.production_problems(Settings(**cfg))  # type: ignore[arg-type]
     assert any("SATCHEL_ADMIN_DATABASE_URL" in p for p in problems)
+
+
+def test_production_warns_without_encryption_key_in_store_mode(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.WARNING, logger="satchel.runtime"):
+        runtime.enforce_production(Settings(**PROD_OK))  # type: ignore[arg-type]
+    assert any("SATCHEL_ENCRYPTION_KEY" in r.message for r in caplog.records)
+
+    caplog.clear()
+    with caplog.at_level(logging.WARNING, logger="satchel.runtime"):
+        runtime.enforce_production(
+            Settings(**{**PROD_OK, "secrets": "references"})  # type: ignore[arg-type]
+        )
+    assert not caplog.records

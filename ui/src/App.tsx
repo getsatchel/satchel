@@ -8,6 +8,7 @@ import { Logo } from "./components/Logo";
 import { EmptyState, ErrorBox, Loading, PillButton } from "./components/ui";
 import { useRole, type Role } from "./lib/role";
 import { Dashboard } from "./pages/Dashboard";
+import { Connect } from "./pages/Connect";
 import { Inbox } from "./pages/Inbox";
 import { Library } from "./pages/Library";
 import { AgentInstructions } from "./pages/AgentInstructions";
@@ -132,6 +133,7 @@ export function App() {
       <Route element={<Gate />}>
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={<Dashboard />} />
+        <Route path="connect" element={<Connect />} />
         <Route path="library" element={<Library />} />
         <Route path="library/item/*" element={<ItemDetailPage />} />
         <Route path="sessions" element={<Sessions />} />

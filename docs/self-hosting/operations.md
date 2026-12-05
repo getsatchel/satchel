@@ -18,7 +18,12 @@ Read the [release notes](https://github.com/getsatchel/satchel/releases) for eac
 ## Backups
 
 - **Postgres** holds everything that matters: context, releases, sessions, sealed secrets. Use your platform's
-  snapshots or PITR (Cloud SQL, RDS) and test a restore.
+  snapshots or PITR (Cloud SQL, RDS) and test a restore. On a single-VM Docker Compose install (`deploy/vm/`), dump and restore with:
+  ```bash
+  docker compose exec -T postgres pg_dump -U satchel -Fc satchel > satchel-$(date +%F).dump
+  # restore into a fresh database:
+  docker compose exec -T postgres pg_restore -U satchel -d satchel --clean --if-exists < satchel-YYYY-MM-DD.dump
+  ```
 - **`SATCHEL_ENCRYPTION_KEY`** is not in the database. Back it up with your other secrets; without it stored
   secrets are unreadable ([details](../deploy/configuration.md)).
 - **Result cache** is disposable (expires after `SATCHEL_RESULT_TTL_DAYS`).
@@ -46,3 +51,6 @@ Read the [release notes](https://github.com/getsatchel/satchel/releases) for eac
 | Suggestions never appear | No chat model configured (Settings → Models or `SATCHEL_CHAT_*`); clustering still runs. |
 | Search quality dropped after changing embeddings | `satchel sync reembed -w WORKSPACE`. |
 | Results missing on another replica | Local `SATCHEL_RESULT_DIR` with several replicas; use `gs://` or `s3://`. |
+| First local `satchel init` / `sync import` appears to hang | `SATCHEL_EMBEDDING_PROVIDER=fastembed` downloads ~640 MB of ONNX weights on first run into `~/.cache/satchel/fastembed` (pre-baked in the container image). Use `SATCHEL_EMBEDDING_PROVIDER=hash` for offline/fast local trials. |
+| Warehouse connection test warns "role can write" | Grant only read-only privileges to the warehouse user (`SELECT` / BigQuery Data Viewer + Job User); see [Warehouses](../integrations/warehouses.md). |
+| dbt git sync times out | Increase `SATCHEL_DBT_TIMEOUT_S` (default `300` s) or push pre-built `manifest.json` artifacts from CI instead of parsing in-server ([dbt](../integrations/dbt.md)). |

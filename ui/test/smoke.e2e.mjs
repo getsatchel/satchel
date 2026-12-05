@@ -446,6 +446,7 @@ try {
 
       // Visit every remaining primary route
       for (const route of [
+        "/connect",
         "/library",
         "/catalog",
         "/releases",
@@ -490,6 +491,9 @@ try {
 
     await page.goto(`${baseUrl}/inbox`, { waitUntil: "networkidle" });
     await page.getByText("This page is for curators.").waitFor();
+    await page.goto(`${baseUrl}/connect`, { waitUntil: "networkidle" });
+    await page.getByText("MCP server address").waitFor();
+    await page.getByText("Prompt for your AI agent").waitFor();
     assert.deepEqual(errors, [], `Unexpected browser errors on role-gate check:\n${errors.join("\n")}`);
     await page.close();
   }

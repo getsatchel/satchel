@@ -65,6 +65,12 @@ def enforce_production(st: Settings) -> None:
         for p in problems:
             print(f"  - {p}", file=sys.stderr)
         raise SystemExit(1)
+    if st.env == "production" and st.secrets == "store" and not st.encryption_key:
+        logging.getLogger("satchel.runtime").warning(
+            "SATCHEL_ENCRYPTION_KEY is not set in production (SATCHEL_SECRETS=store): "
+            "saving warehouse passwords, LLM keys, or source webhooks in the UI will fail with "
+            "503. Set SATCHEL_ENCRYPTION_KEY or switch to SATCHEL_SECRETS=references."
+        )
 
 
 # ---------------------------------------------------------------------------------------------

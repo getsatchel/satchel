@@ -5,7 +5,7 @@ description = "Example satchel source adapter: replace with your tool"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "Apache-2.0" }
-dependencies = ["satchel-adapter-sdk>=1.2,<2"]
+dependencies = ["satchel-adapter-sdk>=1.2.1,<2"]
 
 [dependency-groups]
 dev = ["pytest"]

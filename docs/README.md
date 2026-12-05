@@ -54,7 +54,7 @@ Configure and operate it:
 - [CLI](reference/cli.md)
 - [MCP tools](reference/mcp-tools.md)
 - [Environment variables](reference/environment-variables.md)
-- REST API: `satchel openapi` prints the OpenAPI document (`ui/openapi.json` is the committed copy).
+- [REST API](reference/rest-api.md) (`satchel openapi` prints the full OpenAPI document; `ui/openapi.json` is the committed copy).
 
 ## 5. Design and contributing
 

@@ -60,7 +60,7 @@ Everyone taking part in this project follows the [Code of Conduct](CODE_OF_CONDU
 
 A server release is a `vX.Y.Z` tag on `main`. Before tagging, in one pull request:
 
-1. Set the version in `server/pyproject.toml` (then `cd server && uv lock`) and both `version` and `appVersion` in `deploy/helm/satchel/Chart.yaml`.
+1. Set the version in `server/pyproject.toml` (then `cd server && uv lock && uv run satchel openapi -o ../ui/openapi.json`) and both `version` and `appVersion` in `deploy/helm/satchel/Chart.yaml`.
 2. Add the release notes as `docs/releases/X.Y.Z.md`, including the `satchel-adapter-sdk` and IR versions the release ships with ([compatibility policy](docs/adapters/compatibility.md)).
 3. Update the pinned image and chart version in `docs/deploy/container.md`, `docs/deploy/helm.md` and `docs/deploy/eks.md`, and the `image_tag` in the Terraform `terraform.tfvars.example` files. The PyPI install commands are not pinned.
 

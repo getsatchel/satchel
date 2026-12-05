@@ -22,6 +22,9 @@ Secrets (`*_URL` with passwords, keys, client secret) belong in a secret manager
 | `SATCHEL_BOOTSTRAP_DATABASE_URL` | — | Superuser URL used once by `db bootstrap`. |
 | `SATCHEL_APP_DB_PASSWORD` | — | Password `db bootstrap` sets on `satchel_app`. |
 | `SATCHEL_WORKER_DB_PASSWORD` | — | Password `db bootstrap` sets on `satchel_worker`. |
+| `SATCHEL_DB_POOL_SIZE` | `5` | SQLAlchemy persistent connection pool size per process. |
+| `SATCHEL_DB_MAX_OVERFLOW` | `10` | Maximum temporary overflow connections per process above `SATCHEL_DB_POOL_SIZE`. |
+| `SATCHEL_DB_POOL_RECYCLE` | `1800` | Seconds before an idle pooled connection is recycled. |
 | `SATCHEL_EMBEDDING_DIM` | `1024` | Embedding vector size (must match the model). |
 | `SATCHEL_EMBEDDING_PROVIDER` | `fastembed` | `hash` (tests), `fastembed` (local) or `openai_compat`. |
 | `SATCHEL_FASTEMBED_MODEL` | `mixedbread-ai/mxbai-embed-large-v1` | Model for the local `fastembed` provider. |
@@ -51,6 +54,7 @@ Secrets (`*_URL` with passwords, keys, client secret) belong in a secret manager
 | `SATCHEL_SQL_TIMEOUT_S` | `30.0` | Default query timeout in seconds (workspace Limits may override). |
 | `SATCHEL_RATE_LIMIT_AUTH_PER_MIN` | `30` | Sign-in and OAuth requests a minute per client IP; `0` turns it off ([Rate limits](../deploy/configuration.md#rate-limits)). |
 | `SATCHEL_RATE_LIMIT_MCP_PER_MIN` | `600` | `/mcp` requests a minute per token (else IP); `0` turns it off. |
+| `SATCHEL_RATE_LIMIT_WEBHOOK_PER_MIN` | `60` | `/v1/hooks/sources/*` webhook requests a minute per client IP; `0` turns it off. |
 | `SATCHEL_FORWARDED_ALLOW_IPS` | `127.0.0.1` | Proxies whose `X-Forwarded-For` gives the client address: IPs/CIDRs, comma-separated, or `*`. |
 | `SATCHEL_SESSION_RETENTION_DAYS` | — | Default session retention; unset keeps forever. |
 | `SATCHEL_PUBLIC_URL` | `http://localhost:8080` | Externally visible base URL (OIDC callbacks, OAuth metadata). |
