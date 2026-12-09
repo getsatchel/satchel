@@ -124,35 +124,7 @@ Cursor supports OAuth for remote servers (it follows the same discovery), so `{ 
 
 ## 5. Identity provider setup (OIDC)
 
-Satchel is an OIDC relying party (authorization code + PKCE, confidential client). In every case the redirect/callback URI is `<SATCHEL_PUBLIC_URL>/auth/callback`, and Satchel needs the `openid email profile` scopes with `email_verified` available.
-
-| IdP | Steps | `SATCHEL_OIDC_ISSUER` |
-|---|---|---|
-| **Google** | Cloud Console > APIs & Services > Credentials > Create OAuth client ID > Web application; authorised redirect URI as above; configure the consent screen (Internal for a Workspace org). | `https://accounts.google.com` |
-| **Okta** | Applications > Create App Integration > OIDC > Web Application; sign-in redirect URI as above; assign users or groups. | `https://<org>.okta.com` (or the custom authorization server, `https://<org>.okta.com/oauth2/default`) |
-| **Microsoft Entra ID** | App registrations > New registration > Web, redirect URI as above; Certificates & secrets > new client secret; Token configuration > add optional claim `email` to the ID token. Entra does not send `email_verified`, so also set `SATCHEL_OIDC_REQUIRE_VERIFIED_EMAIL=false` (the tenant controls the addresses; do not do this for a multi-tenant app). | `https://login.microsoftonline.com/<tenant-id>/v2.0` |
-| **Dex** (local) | `docker compose -f deploy/compose/docker-compose.yml --profile auth up -d`. Static user `analyst@satchel.test` / `password`, client `satchel` / `satchel-secret`, callback `http://localhost:8080/auth/callback` (see `deploy/compose/dex/config.yaml`). | `http://localhost:5556/dex` |
-
-Set `SATCHEL_OIDC_CLIENT_ID` and `SATCHEL_OIDC_CLIENT_SECRET` from the environment or your secret manager; Satchel never stores them in the database.
-
-### Local end-to-end with Dex
-
-```bash
-cd deploy/compose && docker compose --profile auth up -d && cd ../../server
-export SATCHEL_MIGRATION_DATABASE_URL=postgresql+psycopg://satchel:satchel@localhost:5433/satchel
-export SATCHEL_EMBEDDING_PROVIDER=hash
-uv run satchel db upgrade
-uv run satchel sync import ../examples/jaffle-shop/context -w jaffle
-uv run satchel token create -w jaffle --user analyst@satchel.test --name seed   # creates the user the IdP login maps to
-export SATCHEL_PUBLIC_URL=http://localhost:8080 SATCHEL_OIDC_ISSUER=http://localhost:5556/dex \
-       SATCHEL_OIDC_CLIENT_ID=satchel SATCHEL_OIDC_CLIENT_SECRET=satchel-secret
-uv run satchel serve api --port 8080 &
-.venv/bin/python ../scripts/oauth_smoke.py     # discovery -> DCR -> Dex login -> token -> /mcp -> refresh -> revoke -> web login
-```
-
-### Human login for the UI
-
-`GET /auth/login?workspace=<slug>&next=/path` (optionally `&login_hint=<email>`, as in invite links) is the sign-in page (already signed in, it goes straight to `next`; without an IdP it says how to configure one). Its button, `GET /auth/login/start` with the same parameters, signs the user in through the IdP and sets the `satchel_session` cookie (`next` must be a relative path). The button names the provider: set `SATCHEL_OIDC_DISPLAY_NAME`, or it is guessed from the issuer. `GET /auth/me` returns the user and a `csrf_token`; send it as `X-CSRF-Token` on `POST` requests; `POST /auth/logout` ends the session. The REST API (`/v1/*`) accepts that cookie or `Authorization: Bearer <PAT or OAuth access token>`. The unverified `X-Satchel-Workspace` header only works with `SATCHEL_DEV_AUTH=1`.
+Configure Google, Okta, Microsoft Entra ID, Amazon Cognito, or local Dex for UI sign-in and MCP OAuth 2.1 in [Authentication, OIDC & members](../deploy/authentication.md).
 
 ## 6. Result widgets (MCP Apps)
 
