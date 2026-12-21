@@ -11,13 +11,13 @@
     "gallery": "node test/gallery.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/ext-apps": "^2.0.4"
+    "@modelcontextprotocol/ext-apps": "^2.2.0"
   },
   "devDependencies": {
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/geist-mono": "^5.3.1",
     "esbuild": "^0.28.2",
-    "playwright": "^1.66.0",
-    "typescript": "^7.0.2"
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2"
   }
 }
